@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "title": "Испанские слова",
+    "version": 1
+  },
+  "words": [
+    { "id": 1, "es": "hola", "ru": "привет", "example": "¡Hola! ¿Cómo estás?", "learned": false },
+    { "id": 2, "es": "gracias", "ru": "спасибо", "example": "Muchas gracias por tu ayuda.", "learned": false },
+    { "id": 3, "es": "por favor", "ru": "пожалуйста", "example": "Un café, por favor.", "learned": false },
+    { "id": 4, "es": "lo siento", "ru": "извините / мне жаль", "example": "Lo siento, no entiendo.", "learned": false },
+    { "id": 5, "es": "bueno", "ru": "хорошо / хороший", "example": "Está muy bueno.", "learned": false },
+    { "id": 6, "es": "malo", "ru": "плохой", "example": "El tiempo está malo hoy.", "learned": false },
+    { "id": 7, "es": "agua", "ru": "вода", "example": "¿Puedes traerme agua?", "learned": false },
+    { "id": 8, "es": "casa", "ru": "дом", "example": "Mi casa es tu casa.", "learned": false },
+    { "id": 9, "es": "comida", "ru": "еда", "example": "La comida está deliciosa.", "learned": false },
+    { "id": 10, "es": "trabajo", "ru": "работа", "example": "Voy al trabajo en bicicleta.", "learned": false },
+    { "id": 11, "es": "tiempo", "ru": "время / погода", "example": "No tengo tiempo.", "learned": false },
+    { "id": 12, "es": "amor", "ru": "любовь", "example": "El amor es la clave.", "learned": false },
+    { "id": 13, "es": "amigo", "ru": "друг", "example": "Ella es mi mejor amiga.", "learned": false },
+    { "id": 14, "es": "correr", "ru": "бежать / бегать", "example": "Me encanta correr por la mañana.", "learned": false },
+    { "id": 15, "es": "ciudad", "ru": "город", "example": "Moscú es una ciudad grande.", "learned": false },
+    { "id": 16, "es": "viaje", "ru": "путешествие", "example": "El viaje fue increíble.", "learned": false },
+    { "id": 17, "es": "música", "ru": "музыка", "example": "Me gusta mucho la música.", "learned": false },
+    { "id": 18, "es": "libro", "ru": "книга", "example": "Estoy leyendo un libro.", "learned": false },
+    { "id": 19, "es": "aprender", "ru": "учиться / учить", "example": "Quiero aprender español.", "learned": false },
+    { "id": 20, "es": "feliz", "ru": "счастливый", "example": "Hoy me siento muy feliz.", "learned": false }
+  ]
+}
