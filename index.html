@@ -1,879 +1,1069 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Español con José</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --bg: #0f0f1a;
-      --surface: #1a1a2e;
-      --card: #16213e;
-      --card-back: #0f3460;
-      --accent: #e94560;
-      --accent2: #533483;
-      --green: #2ecc71;
-      --yellow: #f39c12;
-      --blue: #64b5f6;
-      --text: #eaeaea;
-      --text-dim: #8888aa;
-      --radius: 18px;
-      --nav-h: 62px;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      overflow-x: hidden;
-      padding-bottom: var(--nav-h);
-    }
-
-    /* ── Header ── */
-    .header {
-      padding: 14px 20px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-    }
-    .header h1 { font-size: 17px; font-weight: 700; }
-    .header h1 span { color: var(--accent); }
-    .stats-pill {
-      background: var(--surface);
-      border-radius: 20px;
-      padding: 5px 12px;
-      font-size: 12px;
-      color: var(--text-dim);
-    }
-    .stats-pill b { color: var(--green); }
-
-    /* ── Bottom Nav ── */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      height: var(--nav-h);
-      background: var(--surface);
-      border-top: 1px solid rgba(255,255,255,0.08);
-      display: flex;
-      z-index: 100;
-    }
-    .nav-item {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      border: none;
-      background: transparent;
-      color: var(--text-dim);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: color 0.2s;
-      padding: 8px 0;
-    }
-    .nav-item .nav-icon { font-size: 20px; line-height: 1; }
-    .nav-item.active { color: var(--accent); }
-
-    /* ── Views ── */
-    .view { display: none; padding: 16px 20px; animation: fadeIn 0.2s; }
-    .view.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* ══════════════════════════════
-       LEXICA
-    ══════════════════════════════ */
-    .card-counter {
-      text-align: center;
-      color: var(--text-dim);
-      font-size: 13px;
-      margin-bottom: 14px;
-    }
-    .card-wrap {
-      perspective: 1000px;
-      height: 240px;
-      margin-bottom: 12px;
-    }
-    .card-inner {
-      width: 100%;
-      height: 100%;
-      position: relative;
-      transform-style: preserve-3d;
-      transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-      cursor: pointer;
-    }
-    .card-inner.flipped { transform: rotateY(180deg); }
-    .card-face {
-      position: absolute;
-      inset: 0;
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      padding: 24px;
-      text-align: center;
-    }
-    .card-front {
-      background: linear-gradient(135deg, var(--card) 0%, #1e1e3f 100%);
-      border: 1px solid rgba(255,255,255,0.08);
-    }
-    .card-back {
-      background: linear-gradient(135deg, var(--card-back) 0%, #1a2a5e 100%);
-      border: 1px solid rgba(233,69,96,0.3);
-      transform: rotateY(180deg);
-    }
-    .card-lang {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: var(--text-dim);
-      margin-bottom: 14px;
-    }
-    .card-word {
-      font-size: 34px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .card-front .card-word { color: var(--text); }
-    .card-back .card-word { color: var(--blue); }
-    .card-hint { font-size: 12px; color: var(--text-dim); }
-    .card-example { font-size: 12px; color: var(--text-dim); font-style: italic; margin-top: 14px; line-height: 1.5; }
-
-    .tap-hint { font-size: 11px; color: rgba(255,255,255,0.2); text-align: center; margin-bottom: 10px; }
-
-    .card-actions { display: flex; gap: 10px; }
-    .btn {
-      flex: 1; padding: 13px; border: none; border-radius: 14px;
-      font-size: 14px; font-weight: 600; cursor: pointer;
-      transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px;
-    }
-    .btn:active { transform: scale(0.95); }
-    .btn-again { background: var(--accent); color: #fff; }
-    .btn-learned { background: var(--green); color: #fff; }
-
-    .nav-arrows { display: flex; justify-content: center; gap: 16px; margin-top: 14px; }
-    .nav-btn {
-      width: 42px; height: 42px; border: none; border-radius: 50%;
-      background: var(--surface); color: var(--text); font-size: 18px;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s;
-    }
-    .nav-btn:active { background: var(--accent); }
-
-    .words-toggle-btn {
-      width: 100%; margin-top: 18px; padding: 12px;
-      background: var(--surface); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; color: var(--text-dim); font-size: 13px;
-      font-weight: 600; cursor: pointer; text-align: center;
-    }
-    .words-toggle-btn:active { background: rgba(83,52,131,0.3); color: var(--text); }
-
-    /* word list inline */
-    .word-list-section { margin-top: 14px; }
-    .list-filter { display: flex; gap: 8px; margin-bottom: 12px; }
-    .filter-btn {
-      padding: 6px 14px; border: none; border-radius: 20px;
-      font-size: 12px; font-weight: 600; cursor: pointer;
-      background: var(--surface); color: var(--text-dim); transition: all 0.2s;
-    }
-    .filter-btn.active { background: var(--accent2); color: #fff; }
-    .word-list { display: flex; flex-direction: column; gap: 8px; }
-    .word-item {
-      background: var(--surface); border-radius: 12px;
-      padding: 12px 16px; display: flex; align-items: center; gap: 12px;
-      border: 1px solid transparent; transition: border-color 0.2s;
-    }
-    .word-item.learned { border-color: rgba(46,204,113,0.3); }
-    .word-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
-    .word-item.learned .word-dot { background: var(--green); }
-    .word-es { font-size: 15px; font-weight: 700; flex: 1; }
-    .word-ru { font-size: 13px; color: var(--text-dim); flex: 2; }
-
-    /* FAB */
-    .fab {
-      position: fixed; bottom: calc(var(--nav-h) + 14px); right: 20px;
-      width: 48px; height: 48px; border-radius: 50%;
-      background: var(--accent); color: #fff; border: none;
-      font-size: 26px; font-weight: 300; cursor: pointer;
-      box-shadow: 0 4px 16px rgba(233,69,96,0.4);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 90; transition: transform 0.15s;
-    }
-    .fab:active { transform: scale(0.92); }
-
-    /* Add word sheet */
-    .sheet-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
-      z-index: 200; display: none; align-items: flex-end;
-    }
-    .sheet-overlay.open { display: flex; }
-    .sheet {
-      width: 100%; background: var(--surface);
-      border-radius: 20px 20px 0 0; padding: 20px 20px 32px;
-      animation: slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1);
-    }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .sheet-handle { width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin: 0 auto 18px; }
-    .sheet-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
-    .add-form { display: flex; flex-direction: column; gap: 12px; }
-    .add-form label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 4px; }
-    .add-form input, .add-form textarea {
-      width: 100%; background: var(--bg);
-      border: 1.5px solid rgba(255,255,255,0.08);
-      border-radius: 10px; padding: 11px 14px;
-      color: var(--text); font-size: 15px; font-family: inherit;
-      outline: none; transition: border-color 0.2s;
-    }
-    .add-form input:focus, .add-form textarea:focus { border-color: var(--accent); }
-    .add-form textarea { height: 64px; resize: none; }
-    .add-btn {
-      background: var(--accent); color: #fff; border: none;
-      border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700;
-      cursor: pointer; width: 100%; margin-top: 4px;
-    }
-    .add-btn:active { opacity: 0.85; }
-
-    /* ══════════════════════════════
-       GRAMMAR
-    ══════════════════════════════ */
-    .topic-filter {
-      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px;
-      scrollbar-width: none;
-    }
-    .topic-filter::-webkit-scrollbar { display: none; }
-    .topic-chip {
-      white-space: nowrap; padding: 7px 14px; border: none; border-radius: 20px;
-      font-size: 12px; font-weight: 600; cursor: pointer;
-      background: var(--surface); color: var(--text-dim); flex-shrink: 0; transition: all 0.2s;
-    }
-    .topic-chip.active { background: var(--accent2); color: #fff; }
-
-    .grammar-score {
-      display: flex; gap: 20px; margin-bottom: 14px; font-size: 13px; color: var(--text-dim);
-    }
-    .score-right { color: var(--green); font-weight: 700; }
-    .score-wrong { color: var(--accent); font-weight: 700; }
-
-    .exercise-card {
-      background: var(--card); border-radius: var(--radius);
-      padding: 24px 20px; text-align: center; margin-bottom: 14px;
-      border: 1px solid rgba(255,255,255,0.06);
-    }
-    .exercise-topic-label {
-      font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
-      color: var(--accent2); margin-bottom: 12px; font-weight: 700;
-    }
-    .exercise-question { font-size: 16px; line-height: 1.5; color: var(--text); }
-    .exercise-blank { color: var(--accent); font-weight: 700; }
-
-    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .option-btn {
-      padding: 15px 10px; border: 1.5px solid rgba(255,255,255,0.1);
-      border-radius: 14px; background: var(--surface);
-      color: var(--text); font-size: 14px; font-weight: 500;
-      cursor: pointer; transition: all 0.15s; text-align: center;
-    }
-    .option-btn:active { transform: scale(0.95); }
-    .option-btn.correct { border-color: var(--green); background: rgba(46,204,113,0.15); color: var(--green); }
-    .option-btn.wrong { border-color: var(--accent); background: rgba(233,69,96,0.15); color: var(--accent); }
-    .option-btn.reveal { border-color: var(--green); background: rgba(46,204,113,0.1); }
-    .option-btn:disabled { cursor: default; }
-
-    .next-btn {
-      width: 100%; padding: 14px; background: var(--accent2); color: #fff;
-      border: none; border-radius: 14px; font-size: 15px; font-weight: 600;
-      cursor: pointer; margin-top: 14px; display: none;
-    }
-    .next-btn.visible { display: block; }
-    .next-btn:active { opacity: 0.85; }
-
-    .grammar-done {
-      text-align: center; padding: 40px 20px;
-      color: var(--text-dim); font-size: 15px; display: none;
-    }
-    .grammar-done b { color: var(--text); }
-    .restart-btn {
-      margin-top: 16px; padding: 12px 28px; background: var(--surface);
-      border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
-      color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer;
-    }
-
-    /* ══════════════════════════════
-       DIALOGS
-    ══════════════════════════════ */
-    .dialog-topics { display: flex; flex-direction: column; gap: 10px; }
-    .dialog-topic {
-      background: var(--surface); border-radius: 14px;
-      border: 1px solid rgba(255,255,255,0.06); overflow: hidden;
-    }
-    .dialog-topic-header {
-      display: flex; align-items: center; gap: 12px;
-      padding: 15px 16px; cursor: pointer; user-select: none;
-    }
-    .dialog-topic-emoji { font-size: 24px; flex-shrink: 0; }
-    .dialog-topic-name { font-size: 15px; font-weight: 700; flex: 1; }
-    .dialog-topic-count { font-size: 12px; color: var(--text-dim); }
-    .dialog-topic-arrow { color: var(--text-dim); font-size: 12px; transition: transform 0.25s; }
-    .dialog-topic.open .dialog-topic-arrow { transform: rotate(180deg); }
-
-    .dialog-phrases {
-      display: none; padding: 0 16px 14px;
-      border-top: 1px solid rgba(255,255,255,0.05);
-    }
-    .dialog-topic.open .dialog-phrases { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
-
-    .phrase-item {
-      padding: 12px 14px; border-radius: 12px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid transparent; cursor: pointer; transition: all 0.2s;
-    }
-    .phrase-item.memorized { border-color: rgba(46,204,113,0.3); background: rgba(46,204,113,0.05); }
-    .phrase-es { font-size: 15px; font-weight: 600; color: var(--blue); margin-bottom: 4px; }
-    .phrase-ru { font-size: 13px; color: var(--text-dim); }
-    .phrase-item.memorized .phrase-ru { color: var(--green); }
-
-    /* ── Empty / Toast ── */
-    .empty { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 14px; }
-
-    .toast {
-      position: fixed; bottom: calc(var(--nav-h) + 12px); left: 50%;
-      transform: translateX(-50%) translateY(80px);
-      background: rgba(30,30,50,0.95); border: 1px solid rgba(255,255,255,0.1);
-      color: var(--text); padding: 11px 20px; border-radius: 20px;
-      font-size: 13px; font-weight: 500;
-      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
-      z-index: 999; white-space: nowrap;
-    }
-    .toast.show { transform: translateX(-50%) translateY(0); }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Español A1→C1</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0f0f1a;--card:#1a1a2e;--card2:#16213e;--accent:#e94560;
+  --text:#e0e0e0;--muted:#888;--green:#4caf50;--yellow:#ffc107;--blue:#2196f3;
+}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+.nav{display:flex;background:#111122;border-top:1px solid #222;position:fixed;bottom:0;left:0;right:0;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 8px;
+  color:var(--muted);font-size:10px;gap:3px;cursor:pointer;transition:color .2s;border:none;background:none}
+.nav-btn.active{color:var(--accent)}
+.nav-btn svg{width:22px;height:22px;fill:currentColor}
+.header{background:#111122;padding:12px 16px 8px;position:sticky;top:0;z-index:50;border-bottom:1px solid #222}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.header-title{font-size:18px;font-weight:700;color:var(--text)}
+.level-badge{background:var(--accent);color:#fff;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.xp-bar-wrap{background:#222;border-radius:4px;height:5px;overflow:hidden}
+.xp-bar{background:linear-gradient(90deg,var(--accent),#ff6b6b);height:100%;transition:width .5s ease;border-radius:4px}
+.xp-label{font-size:10px;color:var(--muted);margin-top:3px;display:flex;justify-content:space-between}
+.scroll{flex:1;overflow-y:auto;padding:12px 12px 90px;-webkit-overflow-scrolling:touch}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+.card-sm{background:var(--card);border-radius:12px;padding:14px;margin-bottom:10px}
+.section{display:none}.section.active{display:block}
+.level-tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.level-tabs::-webkit-scrollbar{display:none}
+.ltab{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;
+  background:var(--card);color:var(--muted);border:1px solid #333;white-space:nowrap;transition:all .2s}
+.ltab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.flip-wrap{perspective:600px;margin-bottom:16px}
+.flip-card{width:100%;min-height:180px;position:relative;transform-style:preserve-3d;transition:transform .5s;cursor:pointer;border-radius:16px}
+.flip-card.flipped{transform:rotateY(180deg)}
+.flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+.flip-front{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid #333}
+.flip-back{background:linear-gradient(135deg,#1a0a15,#2a0a1a);border:1px solid var(--accent);transform:rotateY(180deg)}
+.flip-word{font-size:32px;font-weight:700;color:#fff;margin-bottom:8px}
+.flip-hint{font-size:12px;color:var(--muted)}
+.flip-trans{font-size:22px;font-weight:600;color:var(--accent);margin-bottom:8px}
+.flip-ex{font-size:12px;color:var(--muted);font-style:italic}
+.flip-level-badge{position:absolute;top:10px;right:10px;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:12px;
+  font-size:14px;font-weight:600;border:none;cursor:pointer;transition:all .2s;width:100%}
+.btn-again{background:#3a1a22;color:#ff6b6b;border:1px solid #ff6b6b40}
+.btn-good{background:#1a3a1a;color:#4caf50;border:1px solid #4caf5040}
+.btn-easy{background:#1a2a3a;color:#2196f3;border:1px solid #2196f340}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-ghost{background:#222;color:var(--text)}
+.btn:active{opacity:.8;transform:scale(.98)}
+.quiz-question{font-size:16px;font-weight:600;line-height:1.5;margin-bottom:16px;padding:14px;
+  background:var(--card2);border-radius:12px;border-left:3px solid var(--accent)}
+.quiz-opt{padding:12px 14px;border-radius:10px;margin-bottom:8px;cursor:pointer;
+  background:var(--card2);border:1.5px solid #333;transition:all .2s;font-size:14px}
+.quiz-opt.correct{background:#1a3a1a;border-color:#4caf50;color:#4caf50}
+.quiz-opt.wrong{background:#3a1a1a;border-color:#e94560;color:#e94560}
+.quiz-opt:active{transform:scale(.98)}
+.quiz-fill input{width:100%;padding:12px;border-radius:10px;background:#222;border:1.5px solid #444;
+  color:#fff;font-size:16px;outline:none;margin-bottom:10px}
+.quiz-fill input:focus{border-color:var(--accent)}
+.quiz-fill input.correct{border-color:#4caf50;color:#4caf50}
+.quiz-fill input.wrong{border-color:#e94560;color:#e94560}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-box{background:var(--card2);border-radius:12px;padding:12px;text-align:center}
+.stat-num{font-size:22px;font-weight:800;color:var(--accent)}
+.stat-lab{font-size:10px;color:var(--muted);margin-top:2px}
+.phrase-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #222}
+.phrase-es{font-weight:600;font-size:14px;flex:1}
+.phrase-ru{font-size:12px;color:var(--muted)}
+.phrase-check{color:var(--muted);font-size:18px;cursor:pointer;flex-shrink:0;transition:color .2s}
+.phrase-check.done{color:var(--green)}
+.prog-bar{flex:1;height:6px;background:#222;border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:#333;color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;
+  opacity:0;transition:all .3s;pointer-events:none;z-index:200;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.levelup{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;
+  z-index:300;opacity:0;pointer-events:none;transition:opacity .3s}
+.levelup.show{opacity:1;pointer-events:all}
+.levelup-box{background:var(--card);border-radius:20px;padding:30px;text-align:center;
+  border:2px solid var(--accent);animation:pop .4s ease}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+.sect-title{font-size:14px;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.5px;margin-bottom:10px;margin-top:4px}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.tag-a1{background:#1a3a1a;color:#4caf50}
+.tag-a2{background:#2a2a1a;color:#ffc107}
+.tag-b1{background:#1a2a3a;color:#2196f3}
+.tag-b2{background:#2a1a3a;color:#9c27b0}
+.tag-c1{background:#3a1a1a;color:#ff5722}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.empty-icon{font-size:48px;margin-bottom:12px}
+</style>
 </head>
 <body>
 
 <div class="header">
-  <h1>🇪🇸 <span>Español</span> con José</h1>
-  <div class="stats-pill" id="statsHeader"><b>0</b> / 0 выучено</div>
+  <div class="header-top">
+    <div class="header-title">🇪🇸 Español</div>
+    <div class="level-badge" id="levelBadge">A1</div>
+  </div>
+  <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+  <div class="xp-label"><span id="xpLabel">0 XP</span><span id="xpNext">до A2: 200 XP</span></div>
 </div>
 
-<!-- ══ LEXICA ══ -->
-<div id="view-lexica" class="view active">
-  <div class="card-counter" id="cardCounter">1 / 0</div>
-  <div class="card-wrap">
-    <div class="card-inner" id="cardInner" onclick="flipCard()">
-      <div class="card-face card-front">
-        <div class="card-lang">Испанский</div>
-        <div class="card-word" id="cardWordES">—</div>
-        <div class="card-hint">нажми, чтобы увидеть перевод</div>
+<div class="scroll" id="mainScroll">
+
+<div class="section active" id="secLex">
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-num" id="statStreak">0</div><div class="stat-lab">🔥 Дней</div></div>
+    <div class="stat-box"><div class="stat-num" id="statDue">0</div><div class="stat-lab">📚 Сегодня</div></div>
+    <div class="stat-box"><div class="stat-num" id="statLearned">0</div><div class="stat-lab">✅ Выучено</div></div>
+  </div>
+  <div class="level-tabs" id="lexTabs">
+    <div class="ltab active" data-lv="all">Все</div>
+    <div class="ltab" data-lv="A1">A1</div>
+    <div class="ltab" data-lv="A2">A2</div>
+    <div class="ltab" data-lv="B1">B1</div>
+    <div class="ltab" data-lv="B2">B2</div>
+    <div class="ltab" data-lv="C1">C1</div>
+  </div>
+  <div id="srsMode">
+    <div class="flip-wrap" id="flipWrap" onclick="flipCard()">
+      <div class="flip-card" id="flipCard">
+        <div class="flip-front">
+          <span class="flip-level-badge" id="flipBadge"></span>
+          <div class="flip-word" id="flipWord">—</div>
+          <div class="flip-hint">нажми, чтобы перевернуть</div>
+        </div>
+        <div class="flip-back">
+          <div class="flip-trans" id="flipTrans">—</div>
+          <div class="flip-ex" id="flipEx"></div>
+        </div>
       </div>
-      <div class="card-face card-back">
-        <div class="card-lang">Русский</div>
-        <div class="card-word" id="cardWordRU">—</div>
-        <div class="card-example" id="cardExample"></div>
+    </div>
+    <div id="srsButtons" style="display:none">
+      <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:8px">Насколько хорошо помнишь?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+        <button class="btn btn-again" onclick="srsReview(1)">😓<br><span style="font-size:10px">Снова</span></button>
+        <button class="btn btn-good" onclick="srsReview(3)">🙂<br><span style="font-size:10px">Хорошо</span></button>
+        <button class="btn btn-easy" onclick="srsReview(5)">😎<br><span style="font-size:10px">Легко</span></button>
       </div>
     </div>
-  </div>
-  <p class="tap-hint">Нажми на карточку, чтобы перевернуть</p>
-  <div class="card-actions" id="cardActions" style="display:none">
-    <button class="btn btn-again" onclick="markCard(false)">⟳ Ещё раз</button>
-    <button class="btn btn-learned" onclick="markCard(true)">✓ Знаю</button>
-  </div>
-  <div class="nav-arrows">
-    <button class="nav-btn" onclick="prevCard()">‹</button>
-    <button class="nav-btn" onclick="nextCard()">›</button>
-  </div>
-
-  <button class="words-toggle-btn" onclick="toggleWordList()">📋 Все слова</button>
-
-  <div id="wordListSection" class="word-list-section" style="display:none">
-    <div class="list-filter">
-      <button class="filter-btn active" onclick="filterList('all',this)">Все</button>
-      <button class="filter-btn" onclick="filterList('new',this)">Новые</button>
-      <button class="filter-btn" onclick="filterList('learned',this)">Выучены</button>
+    <div id="srsEmpty" class="empty" style="display:none">
+      <div class="empty-icon">🎉</div>
+      <div>На сегодня всё готово!</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">Возвращайся завтра</div>
     </div>
-    <div class="word-list" id="wordList"></div>
   </div>
+  <div class="sect-title" style="margin-top:20px">Все слова</div>
+  <div id="wordList"></div>
 </div>
 
-<!-- ══ GRAMMAR ══ -->
-<div id="view-grammar" class="view">
-  <div class="topic-filter" id="grammarTopicFilter"></div>
-  <div class="grammar-score">
-    <span>✓ <span class="score-right" id="grammarRight">0</span></span>
-    <span>✗ <span class="score-wrong" id="grammarWrong">0</span></span>
+<div class="section" id="secGram">
+  <div class="level-tabs" id="gramTabs">
+    <div class="ltab active" data-lv="A1">A1</div>
+    <div class="ltab" data-lv="A2">A2</div>
+    <div class="ltab" data-lv="B1">B1</div>
+    <div class="ltab" data-lv="B2">B2</div>
+    <div class="ltab" data-lv="C1">C1</div>
   </div>
-  <div id="exerciseContainer">
-    <div class="exercise-card">
-      <div class="exercise-topic-label" id="exerciseTopicLabel"></div>
-      <div class="exercise-question" id="exerciseQuestion">Загрузка...</div>
-    </div>
-    <div class="options-grid" id="optionsGrid"></div>
-    <button class="next-btn" id="grammarNextBtn" onclick="nextExercise()">Следующее →</button>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-num" id="gramTotal">0</div><div class="stat-lab">Всего</div></div>
+    <div class="stat-box"><div class="stat-num" id="gramDone">0</div><div class="stat-lab">Пройдено</div></div>
+    <div class="stat-box"><div class="stat-num" id="gramScore">0%</div><div class="stat-lab">Правильных</div></div>
   </div>
-  <div class="grammar-done" id="grammarDone">
-    Раздел пройден! <br><b id="grammarDoneScore"></b>
-    <br><button class="restart-btn" onclick="restartGrammar()">Пройти снова</button>
-  </div>
+  <div id="gramExercise"></div>
 </div>
 
-<!-- ══ DIALOGS ══ -->
-<div id="view-dialogs" class="view">
-  <div class="dialog-topics" id="dialogTopicsContainer"></div>
+<div class="section" id="secConv">
+  <div class="level-tabs" id="convTabs">
+    <div class="ltab active" data-lv="A1">A1</div>
+    <div class="ltab" data-lv="A2">A2</div>
+    <div class="ltab" data-lv="B1">B1</div>
+    <div class="ltab" data-lv="B2">B2</div>
+    <div class="ltab" data-lv="C1">C1</div>
+  </div>
+  <div id="convTopics"></div>
+  <div id="convDialog" style="display:none"></div>
 </div>
 
-<!-- ── Bottom Nav ── -->
-<nav class="bottom-nav">
-  <button class="nav-item active" onclick="switchView('lexica',this)">
-    <span class="nav-icon">📚</span><span>Лексика</span>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showSection('lex')">
+    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+    Лексика
   </button>
-  <button class="nav-item" onclick="switchView('grammar',this)">
-    <span class="nav-icon">✏️</span><span>Грамматика</span>
+  <button class="nav-btn" onclick="showSection('gram')">
+    <svg viewBox="0 0 24 24"><path d="M2.5 4v3h5v12h3V7h5V4h-13zm19 5h-9v3h3v7h3v-7h3V9z"/></svg>
+    Грамматика
   </button>
-  <button class="nav-item" onclick="switchView('dialogs',this)">
-    <span class="nav-icon">💬</span><span>Разговоры</span>
+  <button class="nav-btn" onclick="showSection('conv')">
+    <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+    Разговоры
   </button>
 </nav>
 
-<!-- ── FAB ── -->
-<button class="fab" onclick="openAddSheet()">+</button>
-
-<!-- ── Add Sheet ── -->
-<div class="sheet-overlay" id="addSheet" onclick="closeSheetIfBg(event)">
-  <div class="sheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-title">Добавить слово</div>
-    <div class="add-form">
-      <div>
-        <label>Испанское слово</label>
-        <input type="text" id="inputES" placeholder="ej. hablar" autocomplete="off" autocorrect="off" spellcheck="false">
-      </div>
-      <div>
-        <label>Перевод (русский)</label>
-        <input type="text" id="inputRU" placeholder="говорить" autocomplete="off">
-      </div>
-      <div>
-        <label>Пример (необязательно)</label>
-        <textarea id="inputEx" placeholder="Yo hablo español."></textarea>
-      </div>
-      <button class="add-btn" onclick="addWord()">Добавить</button>
-    </div>
+<div class="toast" id="toast"></div>
+<div class="levelup" id="levelup" onclick="this.classList.remove('show')">
+  <div class="levelup-box">
+    <div style="font-size:60px;margin-bottom:10px">🏆</div>
+    <div style="font-size:24px;font-weight:800;color:var(--accent);margin-bottom:6px" id="levelupTitle">Уровень!</div>
+    <div id="levelupSub" style="color:var(--muted);font-size:14px;margin-bottom:16px"></div>
+    <button class="btn btn-accent" onclick="document.getElementById('levelup').classList.remove('show')">Продолжить</button>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
-
 <script>
-// ── Telegram ──
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+const LEVELS=['A1','A2','B1','B2','C1'];
+const XP_THRESHOLDS={A1:0,A2:200,B1:500,B2:900,C1:1400};
 
-// ══════════════════════════════
-//  DATA
-// ══════════════════════════════
-
-const STORAGE_KEY = 'spanish_v2';
-const DIALOG_KEY  = 'spanish_dialogs_v2';
-
-let words = [];
-let currentIdx = 0;
-let cardFlipped = false;
-let listFilter = 'all';
-
-// ── Grammar exercises ──
-const grammarExercises = [
-  { topic:"Артикли",    q:"Правильный артикль для слова «стол» (mesa, ж.р.):", opts:["la mesa","el mesa","un mesa","los mesas"], ans:0 },
-  { topic:"Артикли",    q:"Правильный артикль для слова «книга» (libro, м.р.):", opts:["la libro","el libro","un libro","una libro"], ans:1 },
-  { topic:"Артикли",    q:"Неопределённый артикль для «дом» (casa, ж.р.):", opts:["un casa","una casa","el casa","la casa"], ans:1 },
-  { topic:"Артикли",    q:"«Дома» (множ.) c определённым артиклем:", opts:["la casas","el casas","las casas","los casas"], ans:2 },
-  { topic:"Ser vs Estar", q:"Ella ___ profesora. (Она — учительница, постоянно)", opts:["es","está","son","están"], ans:0 },
-  { topic:"Ser vs Estar", q:"Él ___ cansado. (Он устал — временное состояние)", opts:["es","está","son","están"], ans:1 },
-  { topic:"Ser vs Estar", q:"Nosotros ___ de España. (Мы из Испании)", opts:["somos","estamos","son","están"], ans:0 },
-  { topic:"Ser vs Estar", q:"¿Dónde ___ el baño? (Где туалет?)", opts:["es","está","ser","estar"], ans:1 },
-  { topic:"Ser vs Estar", q:"La sopa ___ caliente. (Суп горячий — сейчас)", opts:["es","ser","está","estar"], ans:2 },
-  { topic:"Глаголы -AR", q:"Yo ___ español. (Я говорю по-испански) [hablar]", opts:["hablas","hablo","habla","hablan"], ans:1 },
-  { topic:"Глаголы -AR", q:"Ella ___ mucho. [hablar — она]", opts:["hablas","hablo","habla","hablan"], ans:2 },
-  { topic:"Глаголы -AR", q:"Vosotros ___ inglés. [hablar — вы, Испания]", opts:["habláis","hablamos","hablan","hablo"], ans:0 },
-  { topic:"Глаголы -AR", q:"Ellos ___ juntos. (Они занимаются вместе) [estudiar]", opts:["estudias","estudiamos","estudia","estudian"], ans:3 },
-  { topic:"Глаголы -ER", q:"Nosotros ___ en el restaurante. [comer — мы]", opts:["comes","come","comemos","comen"], ans:2 },
-  { topic:"Глаголы -ER", q:"¿Tú ___ pizza? [comer — ты]", opts:["como","comes","come","comen"], ans:1 },
-  { topic:"Числа",      q:"Как по-испански «пятнадцать»?", opts:["quince","catorce","dieciséis","trece"], ans:0 },
-  { topic:"Числа",      q:"Как по-испански «двадцать»?", opts:["doce","veinte","treinta","diez"], ans:1 },
-  { topic:"Числа",      q:"Как по-испански «сто»?", opts:["mil","diez","cien","doce"], ans:2 },
-  { topic:"Вопросы",    q:"«Откуда?» по-испански:", opts:["¿Cuándo?","¿Dónde?","¿De dónde?","¿Adónde?"], ans:2 },
-  { topic:"Вопросы",    q:"«Сколько стоит?» по-испански:", opts:["¿Cuánto cuesta?","¿Cómo se llama?","¿Dónde está?","¿Qué hora es?"], ans:0 },
-  { topic:"Вопросы",    q:"«Который час?» по-испански:", opts:["¿Cuánto cuesta?","¿Qué hora es?","¿Dónde está?","¿Cuándo llega?"], ans:1 },
-  { topic:"Местоимения", q:"«Они» (смешанная группа) по-испански:", opts:["ellas","ellos","nosotros","vosotros"], ans:1 },
-  { topic:"Местоимения", q:"«Ты» (неформально, Испания) по-испански:", opts:["usted","vos","tú","vosotros"], ans:2 },
-  { topic:"Местоимения", q:"«Вы» (множественное, Испания) по-испански:", opts:["ustedes","vosotros","usted","ellos"], ans:1 },
+const VOCAB=[
+{es:'hola',ru:'привет',ex:'¡Hola! ¿Cómo estás?',lv:'A1'},
+{es:'adiós',ru:'до свидания',ex:'¡Adiós! Hasta mañana.',lv:'A1'},
+{es:'gracias',ru:'спасибо',ex:'Muchas gracias por tu ayuda.',lv:'A1'},
+{es:'por favor',ru:'пожалуйста',ex:'Un café, por favor.',lv:'A1'},
+{es:'sí',ru:'да',ex:'Sí, quiero aprender español.',lv:'A1'},
+{es:'no',ru:'нет',ex:'No, no tengo hambre.',lv:'A1'},
+{es:'agua',ru:'вода',ex:'Quiero agua, por favor.',lv:'A1'},
+{es:'casa',ru:'дом',ex:'Mi casa es grande.',lv:'A1'},
+{es:'perro',ru:'собака',ex:'Tengo un perro negro.',lv:'A1'},
+{es:'gato',ru:'кот',ex:'El gato duerme en el sofá.',lv:'A1'},
+{es:'madre',ru:'мать',ex:'Mi madre trabaja en un hospital.',lv:'A1'},
+{es:'padre',ru:'отец',ex:'Mi padre cocina muy bien.',lv:'A1'},
+{es:'hermano',ru:'брат',ex:'Tengo un hermano mayor.',lv:'A1'},
+{es:'hermana',ru:'сестра',ex:'Mi hermana estudia medicina.',lv:'A1'},
+{es:'comer',ru:'есть (пищу)',ex:'Me gusta comer pizza.',lv:'A1'},
+{es:'beber',ru:'пить',ex:'¿Quieres beber algo?',lv:'A1'},
+{es:'dormir',ru:'спать',ex:'Necesito dormir ocho horas.',lv:'A1'},
+{es:'trabajar',ru:'работать',ex:'Trabajo en una oficina.',lv:'A1'},
+{es:'vivir',ru:'жить',ex:'Vivo en Madrid.',lv:'A1'},
+{es:'hablar',ru:'говорить',ex:'Hablo español un poco.',lv:'A1'},
+{es:'ir',ru:'идти / ехать',ex:'Voy al supermercado.',lv:'A1'},
+{es:'venir',ru:'приходить',ex:'¿Puedes venir mañana?',lv:'A1'},
+{es:'tener',ru:'иметь',ex:'Tengo dos gatos.',lv:'A1'},
+{es:'ser',ru:'быть (постоянно)',ex:'Soy profesora de español.',lv:'A1'},
+{es:'estar',ru:'быть (временно)',ex:'Estoy en la cocina.',lv:'A1'},
+{es:'querer',ru:'хотеть',ex:'Quiero aprender español.',lv:'A1'},
+{es:'poder',ru:'мочь',ex:'¿Puedes ayudarme?',lv:'A1'},
+{es:'grande',ru:'большой',ex:'La ciudad es muy grande.',lv:'A1'},
+{es:'pequeño',ru:'маленький',ex:'Tengo un apartamento pequeño.',lv:'A1'},
+{es:'bueno',ru:'хороший',ex:'Es un buen libro.',lv:'A1'},
+{es:'malo',ru:'плохой',ex:'El tiempo está malo.',lv:'A1'},
+{es:'rojo',ru:'красный',ex:'El tomate es rojo.',lv:'A1'},
+{es:'azul',ru:'синий',ex:'El cielo es azul.',lv:'A1'},
+{es:'verde',ru:'зелёный',ex:'Me gustan las manzanas verdes.',lv:'A1'},
+{es:'blanco',ru:'белый',ex:'Tiene una camisa blanca.',lv:'A1'},
+{es:'negro',ru:'чёрный',ex:'El gato es negro.',lv:'A1'},
+{es:'amarillo',ru:'жёлтый',ex:'El sol es amarillo.',lv:'A1'},
+{es:'hoy',ru:'сегодня',ex:'¿Qué haces hoy?',lv:'A1'},
+{es:'mañana',ru:'завтра',ex:'Nos vemos mañana.',lv:'A1'},
+{es:'ayer',ru:'вчера',ex:'Ayer fui al cine.',lv:'A1'},
+{es:'libro',ru:'книга',ex:'Estoy leyendo un libro.',lv:'A1'},
+{es:'mesa',ru:'стол',ex:'El libro está en la mesa.',lv:'A1'},
+{es:'silla',ru:'стул',ex:'Siéntate en esta silla.',lv:'A1'},
+{es:'ciudad',ru:'город',ex:'Madrid es una ciudad bonita.',lv:'A1'},
+{es:'calle',ru:'улица',ex:'¿Cómo se llama esta calle?',lv:'A1'},
+{es:'tienda',ru:'магазин',ex:'Voy a la tienda.',lv:'A1'},
+{es:'amigo',ru:'друг',ex:'Tengo muchos amigos.',lv:'A1'},
+{es:'nombre',ru:'имя',ex:'¿Cómo te llamas?',lv:'A1'},
+{es:'familia',ru:'семья',ex:'Mi familia es muy unida.',lv:'A1'},
+{es:'año',ru:'год',ex:'Este año voy a España.',lv:'A1'},
+{es:'día',ru:'день',ex:'¡Buen día!',lv:'A1'},
+{es:'hora',ru:'час / время',ex:'¿Qué hora es?',lv:'A1'},
+{es:'mujer',ru:'женщина',ex:'La mujer trabaja mucho.',lv:'A1'},
+{es:'hombre',ru:'мужчина',ex:'El hombre tiene barba.',lv:'A1'},
+{es:'niño',ru:'мальчик',ex:'El niño juega en el parque.',lv:'A1'},
+{es:'niña',ru:'девочка',ex:'La niña tiene seis años.',lv:'A1'},
+{es:'amor',ru:'любовь',ex:'El amor es lo más importante.',lv:'A1'},
+{es:'vida',ru:'жизнь',ex:'La vida es bella.',lv:'A1'},
+{es:'tiempo',ru:'время / погода',ex:'¿Qué tiempo hace hoy?',lv:'A1'},
+{es:'dinero',ru:'деньги',ex:'No tengo mucho dinero.',lv:'A1'},
+{es:'trabajo',ru:'работа',ex:'Mi trabajo es interesante.',lv:'A1'},
+{es:'escuela',ru:'школа',ex:'Los niños van a la escuela.',lv:'A1'},
+{es:'hospital',ru:'больница',ex:'El hospital está cerca.',lv:'A1'},
+{es:'lluvia',ru:'дождь',ex:'Hay mucha lluvia en noviembre.',lv:'A1'},
+{es:'sol',ru:'солнце',ex:'El sol brilla hoy.',lv:'A1'},
+{es:'calor',ru:'жара',ex:'Hace mucho calor en verano.',lv:'A1'},
+{es:'frío',ru:'холод',ex:'Tengo frío. ¿Puedes cerrar la ventana?',lv:'A1'},
+{es:'número',ru:'номер / число',ex:'¿Cuál es tu número de teléfono?',lv:'A1'},
+{es:'color',ru:'цвет',ex:'¿Cuál es tu color favorito?',lv:'A1'},
+{es:'comida',ru:'еда',ex:'La comida española es deliciosa.',lv:'A1'},
+{es:'bebida',ru:'напиток',ex:'¿Qué bebida quieres?',lv:'A1'},
+{es:'desayuno',ru:'завтрак',ex:'El desayuno es la comida más importante.',lv:'A2'},
+{es:'almuerzo',ru:'обед',ex:'¿Qué quieres para el almuerzo?',lv:'A2'},
+{es:'cena',ru:'ужин',ex:'La cena está lista.',lv:'A2'},
+{es:'cocina',ru:'кухня',ex:'La cocina huele muy bien.',lv:'A2'},
+{es:'baño',ru:'ванная',ex:'El baño está al final del pasillo.',lv:'A2'},
+{es:'dormitorio',ru:'спальня',ex:'Mi dormitorio es pequeño pero cómodo.',lv:'A2'},
+{es:'mercado',ru:'рынок',ex:'Voy al mercado los sábados.',lv:'A2'},
+{es:'banco',ru:'банк',ex:'El banco está cerrado los domingos.',lv:'A2'},
+{es:'farmacia',ru:'аптека',ex:'Necesito ir a la farmacia.',lv:'A2'},
+{es:'autobús',ru:'автобус',ex:'Cojo el autobús cada día.',lv:'A2'},
+{es:'tren',ru:'поезд',ex:'El tren llega a las diez.',lv:'A2'},
+{es:'avión',ru:'самолёт',ex:'Viajamos en avión a Barcelona.',lv:'A2'},
+{es:'bicicleta',ru:'велосипед',ex:'Me gusta montar en bicicleta.',lv:'A2'},
+{es:'caminar',ru:'ходить пешком',ex:'Me gusta caminar por el parque.',lv:'A2'},
+{es:'correr',ru:'бегать',ex:'Corro cinco kilómetros cada mañana.',lv:'A2'},
+{es:'nadar',ru:'плавать',ex:'Sé nadar desde pequeña.',lv:'A2'},
+{es:'jugar',ru:'играть',ex:'Los niños juegan en el jardín.',lv:'A2'},
+{es:'leer',ru:'читать',ex:'Me encanta leer novelas.',lv:'A2'},
+{es:'escribir',ru:'писать',ex:'Escribo en mi diario cada noche.',lv:'A2'},
+{es:'escuchar',ru:'слушать',ex:'Escucho música cuando cocino.',lv:'A2'},
+{es:'pensar',ru:'думать',ex:'Necesito pensar antes de decidir.',lv:'A2'},
+{es:'saber',ru:'знать (факт)',ex:'No sé dónde está la farmacia.',lv:'A2'},
+{es:'conocer',ru:'знать (человека)',ex:'Conozco a tu hermana.',lv:'A2'},
+{es:'comprar',ru:'покупать',ex:'Voy a comprar pan.',lv:'A2'},
+{es:'vender',ru:'продавать',ex:'Venden fruta en el mercado.',lv:'A2'},
+{es:'pagar',ru:'платить',ex:'¿Puedo pagar con tarjeta?',lv:'A2'},
+{es:'ayudar',ru:'помогать',ex:'¿Puedes ayudarme con esto?',lv:'A2'},
+{es:'buscar',ru:'искать',ex:'Busco mi teléfono.',lv:'A2'},
+{es:'encontrar',ru:'находить',ex:'¿Has encontrado las llaves?',lv:'A2'},
+{es:'abrir',ru:'открывать',ex:'Abre la ventana, por favor.',lv:'A2'},
+{es:'cerrar',ru:'закрывать',ex:'Cierra la puerta con llave.',lv:'A2'},
+{es:'empezar',ru:'начинать',ex:'¿Cuándo empieza la clase?',lv:'A2'},
+{es:'terminar',ru:'заканчивать',ex:'Terminamos el trabajo a las seis.',lv:'A2'},
+{es:'bonito',ru:'красивый',ex:'¡Qué vestido tan bonito!',lv:'A2'},
+{es:'alto',ru:'высокий',ex:'Mi hermano es muy alto.',lv:'A2'},
+{es:'bajo',ru:'низкий',ex:'La música está muy baja.',lv:'A2'},
+{es:'joven',ru:'молодой',ex:'Es un escritor joven y talentoso.',lv:'A2'},
+{es:'viejo',ru:'старый',ex:'Este edificio es muy viejo.',lv:'A2'},
+{es:'feliz',ru:'счастливый',ex:'¡Que seas muy feliz!',lv:'A2'},
+{es:'triste',ru:'грустный',ex:'Estoy triste porque llueve.',lv:'A2'},
+{es:'cansado',ru:'уставший',ex:'Estoy muy cansado después del trabajo.',lv:'A2'},
+{es:'enfermo',ru:'больной',ex:'Estoy enfermo, no puedo ir.',lv:'A2'},
+{es:'hambre',ru:'голод',ex:'Tengo mucha hambre.',lv:'A2'},
+{es:'sed',ru:'жажда',ex:'Tengo sed. ¿Hay agua?',lv:'A2'},
+{es:'derecha',ru:'направо',ex:'Gira a la derecha en el semáforo.',lv:'A2'},
+{es:'izquierda',ru:'налево',ex:'El banco está a la izquierda.',lv:'A2'},
+{es:'cerca',ru:'близко',ex:'El metro está cerca de aquí.',lv:'A2'},
+{es:'lejos',ru:'далеко',ex:'El aeropuerto está lejos del centro.',lv:'A2'},
+{es:'siempre',ru:'всегда',ex:'Siempre llego puntual.',lv:'A2'},
+{es:'nunca',ru:'никогда',ex:'Nunca como carne.',lv:'A2'},
+{es:'a veces',ru:'иногда',ex:'A veces voy al cine los viernes.',lv:'A2'},
+{es:'mucho',ru:'много',ex:'Tengo mucho trabajo esta semana.',lv:'A2'},
+{es:'poco',ru:'мало',ex:'Hablo español un poco.',lv:'A2'},
+{es:'rápido',ru:'быстрый',ex:'¡Más rápido, llegamos tarde!',lv:'A2'},
+{es:'despacio',ru:'медленно',ex:'Habla más despacio, por favor.',lv:'A2'},
+{es:'reservar',ru:'бронировать',ex:'Quiero reservar una mesa para dos.',lv:'A2'},
+{es:'médico',ru:'врач',ex:'El médico dice que necesito descansar.',lv:'A2'},
+{es:'dolor',ru:'боль',ex:'Tengo dolor de cabeza.',lv:'A2'},
+{es:'pastilla',ru:'таблетка',ex:'Toma esta pastilla tres veces al día.',lv:'A2'},
+{es:'vuelo',ru:'рейс / полёт',ex:'El vuelo sale a las ocho.',lv:'A2'},
+{es:'pasaporte',ru:'паспорт',ex:'No olvides el pasaporte.',lv:'A2'},
+{es:'hotel',ru:'отель',ex:'El hotel está en el centro.',lv:'A2'},
+{es:'habitación',ru:'комната / номер',ex:'Quisiera una habitación individual.',lv:'A2'},
+{es:'gobierno',ru:'правительство',ex:'El gobierno aprobó la nueva ley.',lv:'B1'},
+{es:'sociedad',ru:'общество',ex:'La sociedad ha cambiado mucho.',lv:'B1'},
+{es:'cultura',ru:'культура',ex:'La cultura española es muy rica.',lv:'B1'},
+{es:'economía',ru:'экономика',ex:'La economía está creciendo.',lv:'B1'},
+{es:'medio ambiente',ru:'окружающая среда',ex:'Debemos proteger el medio ambiente.',lv:'B1'},
+{es:'salud',ru:'здоровье',ex:'La salud es lo más importante.',lv:'B1'},
+{es:'tecnología',ru:'технология',ex:'La tecnología cambia nuestras vidas.',lv:'B1'},
+{es:'educación',ru:'образование',ex:'La educación es un derecho fundamental.',lv:'B1'},
+{es:'opinión',ru:'мнение',ex:'En mi opinión, tienes razón.',lv:'B1'},
+{es:'argumento',ru:'аргумент',ex:'Su argumento es muy convincente.',lv:'B1'},
+{es:'solución',ru:'решение',ex:'Necesitamos encontrar una solución.',lv:'B1'},
+{es:'problema',ru:'проблема',ex:'Hay un problema con el ordenador.',lv:'B1'},
+{es:'oportunidad',ru:'возможность',ex:'Es una gran oportunidad de trabajo.',lv:'B1'},
+{es:'éxito',ru:'успех',ex:'El éxito no llega de la noche a la mañana.',lv:'B1'},
+{es:'cambio',ru:'изменение',ex:'El cambio climático es urgente.',lv:'B1'},
+{es:'desarrollo',ru:'развитие',ex:'El desarrollo sostenible es necesario.',lv:'B1'},
+{es:'explicar',ru:'объяснять',ex:'¿Puedes explicarme cómo funciona?',lv:'B1'},
+{es:'analizar',ru:'анализировать',ex:'Hay que analizar los datos con cuidado.',lv:'B1'},
+{es:'comparar',ru:'сравнивать',ex:'Vamos a comparar los dos modelos.',lv:'B1'},
+{es:'elegir',ru:'выбирать',ex:'Es difícil elegir entre las dos opciones.',lv:'B1'},
+{es:'decidir',ru:'решать',ex:'Necesito decidir antes del viernes.',lv:'B1'},
+{es:'resolver',ru:'решить (проблему)',ex:'Hemos resuelto el problema.',lv:'B1'},
+{es:'proponer',ru:'предлагать',ex:'Te propongo una solución.',lv:'B1'},
+{es:'conseguir',ru:'добиваться',ex:'Consiguió el trabajo que quería.',lv:'B1'},
+{es:'lograr',ru:'достигать',ex:'Logró su objetivo después de mucho esfuerzo.',lv:'B1'},
+{es:'sin embargo',ru:'однако',ex:'Es caro; sin embargo, vale la pena.',lv:'B1'},
+{es:'además',ru:'кроме того',ex:'Habla inglés y, además, francés.',lv:'B1'},
+{es:'aunque',ru:'хотя',ex:'Aunque llueve, saldremos.',lv:'B1'},
+{es:'por lo tanto',ru:'следовательно',ex:'No estudió; por lo tanto, suspendió.',lv:'B1'},
+{es:'a pesar de',ru:'несмотря на',ex:'Fue a trabajar a pesar de estar enfermo.',lv:'B1'},
+{es:'debido a',ru:'из-за',ex:'Llegó tarde debido al tráfico.',lv:'B1'},
+{es:'en cuanto a',ru:'что касается',ex:'En cuanto al precio, es negociable.',lv:'B1'},
+{es:'esfuerzo',ru:'усилие',ex:'Hizo un gran esfuerzo para aprender.',lv:'B1'},
+{es:'actitud',ru:'позиция',ex:'Tiene una actitud muy positiva.',lv:'B1'},
+{es:'costumbre',ru:'привычка',ex:'Es una costumbre española comer tarde.',lv:'B1'},
+{es:'experiencia',ru:'опыт',ex:'Tiene mucha experiencia en ventas.',lv:'B1'},
+{es:'habilidad',ru:'навык',ex:'Es una habilidad muy útil.',lv:'B1'},
+{es:'objetivo',ru:'цель',ex:'Mi objetivo es hablar español perfectamente.',lv:'B1'},
+{es:'sostenibilidad',ru:'устойчивость',ex:'La sostenibilidad es clave para el futuro.',lv:'B2'},
+{es:'biodiversidad',ru:'биоразнообразие',ex:'La biodiversidad está en peligro.',lv:'B2'},
+{es:'globalización',ru:'глобализация',ex:'La globalización tiene pros y contras.',lv:'B2'},
+{es:'inversión',ru:'инвестиция',ex:'La inversión en educación es fundamental.',lv:'B2'},
+{es:'presupuesto',ru:'бюджет',ex:'El presupuesto no alcanza para todo.',lv:'B2'},
+{es:'infraestructura',ru:'инфраструктура',ex:'Hay que mejorar la infraestructura vial.',lv:'B2'},
+{es:'patrimonio',ru:'наследие',ex:'El Prado es patrimonio cultural de España.',lv:'B2'},
+{es:'diversidad',ru:'разнообразие',ex:'La diversidad cultural enriquece la sociedad.',lv:'B2'},
+{es:'discriminación',ru:'дискриминация',ex:'La discriminación es inaceptable.',lv:'B2'},
+{es:'perspectiva',ru:'перспектива',ex:'Hay que ver el problema desde otra perspectiva.',lv:'B2'},
+{es:'tendencia',ru:'тенденция',ex:'La tendencia es hacia el trabajo remoto.',lv:'B2'},
+{es:'impacto',ru:'воздействие',ex:'El impacto ambiental es preocupante.',lv:'B2'},
+{es:'eficiente',ru:'эффективный',ex:'Es un sistema muy eficiente.',lv:'B2'},
+{es:'complejo',ru:'сложный',ex:'Es un problema muy complejo.',lv:'B2'},
+{es:'ambiguo',ru:'двусмысленный',ex:'Su respuesta fue ambigua.',lv:'B2'},
+{es:'relevante',ru:'важный',ex:'Es información muy relevante.',lv:'B2'},
+{es:'matizar',ru:'уточнять',ex:'Quiero matizar lo que dije antes.',lv:'B2'},
+{es:'cuestionar',ru:'ставить под сомнение',ex:'Hay que cuestionar esas ideas.',lv:'B2'},
+{es:'profundizar',ru:'углублять',ex:'Hay que profundizar en el análisis.',lv:'B2'},
+{es:'sintetizar',ru:'синтезировать',ex:'Vamos a sintetizar las ideas principales.',lv:'B2'},
+{es:'no obstante',ru:'тем не менее',ex:'Es complicado; no obstante, podemos intentarlo.',lv:'B2'},
+{es:'en definitiva',ru:'в конечном счёте',ex:'En definitiva, la decisión es tuya.',lv:'B2'},
+{es:'cabe destacar',ru:'стоит отметить',ex:'Cabe destacar su excelente desempeño.',lv:'B2'},
+{es:'superar',ru:'преодолевать',ex:'Superó todas las expectativas.',lv:'B2'},
+{es:'destacar',ru:'выделяться',ex:'Se destaca por su creatividad.',lv:'B2'},
+{es:'manifestar',ru:'выражать',ex:'Manifestó su desacuerdo en la reunión.',lv:'B2'},
+{es:'plantear',ru:'ставить вопрос',ex:'Plantea una pregunta interesante.',lv:'B2'},
+{es:'paradigma',ru:'парадигма',ex:'Un nuevo paradigma científico está surgiendo.',lv:'C1'},
+{es:'epistemología',ru:'эпистемология',ex:'La epistemología estudia el conocimiento.',lv:'C1'},
+{es:'dialéctica',ru:'диалектика',ex:'La dialéctica hegeliana es compleja.',lv:'C1'},
+{es:'retórica',ru:'риторика',ex:'Domina la retórica con maestría.',lv:'C1'},
+{es:'elocuencia',ru:'красноречие',ex:'Su elocuencia convenció a todos.',lv:'C1'},
+{es:'ambivalencia',ru:'амбивалентность',ex:'Siento ambivalencia sobre esa decisión.',lv:'C1'},
+{es:'paradoja',ru:'парадокс',ex:'Es una paradoja interesante.',lv:'C1'},
+{es:'connotación',ru:'коннотация',ex:'Esa palabra tiene connotaciones negativas.',lv:'C1'},
+{es:'alegoría',ru:'аллегория',ex:'El libro es una alegoría de la libertad.',lv:'C1'},
+{es:'hipérbole',ru:'гипербола',ex:'"Te lo he dicho mil veces" es una hipérbole.',lv:'C1'},
+{es:'ironía',ru:'ирония',ex:'Su ironía era evidente para todos.',lv:'C1'},
+{es:'eufemismo',ru:'эвфемизм',ex:'"Fallecer" es un eufemismo de "morir".',lv:'C1'},
+{es:'coherencia',ru:'логика / связность',ex:'El texto carece de coherencia.',lv:'C1'},
+{es:'cohesión',ru:'сцепленность',ex:'La cohesión textual es fundamental.',lv:'C1'},
+{es:'registro',ru:'регистр речи',ex:'Usa el registro formal en esta carta.',lv:'C1'},
+{es:'implicatura',ru:'импликатура',ex:'La implicatura es lo que se da a entender.',lv:'C1'},
+{es:'presuposición',ru:'пресуппозиция',ex:'La pregunta lleva una presuposición falsa.',lv:'C1'},
+{es:'idiosincrasia',ru:'идиосинкразия',ex:'Es parte de la idiosincrasia española.',lv:'C1'},
+{es:'hegemonía',ru:'гегемония',ex:'La hegemonía cultural es un tema debatido.',lv:'C1'},
+{es:'axioma',ru:'аксиома',ex:'Es un axioma de la filosofía moderna.',lv:'C1'},
+{es:'dilema',ru:'дилемма',ex:'Se enfrenta a un verdadero dilema ético.',lv:'C1'},
+{es:'subyacer',ru:'лежать в основе',ex:'Subyace un problema más profundo.',lv:'C1'},
+{es:'entrañar',ru:'влечь за собой',ex:'Esto entraña ciertos riesgos.',lv:'C1'},
+{es:'dilucidar',ru:'прояснять',ex:'Habrá que dilucidar los hechos.',lv:'C1'},
+{es:'soslayar',ru:'обходить проблему',ex:'No podemos soslayar ese problema.',lv:'C1'},
 ];
 
-// ── Dialog topics ──
-const dialogTopics = [
-  { id:"greet", emoji:"👋", title:"Знакомство", phrases:[
-    { es:"¡Hola! ¿Cómo estás?",    ru:"Привет! Как дела?" },
-    { es:"Estoy bien, gracias.",    ru:"Хорошо, спасибо." },
-    { es:"¿Cómo te llamas?",        ru:"Как тебя зовут?" },
-    { es:"Me llamo Lena.",          ru:"Меня зовут Лена." },
-    { es:"Mucho gusto.",            ru:"Очень приятно." },
-    { es:"¿De dónde eres?",         ru:"Откуда ты?" },
-    { es:"Soy de Rusia.",           ru:"Я из России." },
-    { es:"Encantado / Encantada.",  ru:"Рад(а) познакомиться." },
-  ]},
-  { id:"cafe", emoji:"☕", title:"В кафе", phrases:[
-    { es:"Una mesa para dos, por favor.",  ru:"Столик на двоих, пожалуйста." },
-    { es:"¿Qué recomienda usted?",         ru:"Что вы рекомендуете?" },
-    { es:"Quiero un café con leche.",      ru:"Хочу кофе с молоком." },
-    { es:"La cuenta, por favor.",          ru:"Счёт, пожалуйста." },
-    { es:"¿Está incluida la propina?",     ru:"Чаевые включены?" },
-    { es:"Está delicioso.",                ru:"Очень вкусно." },
-    { es:"Soy alérgico/a a los frutos secos.", ru:"У меня аллергия на орехи." },
-    { es:"¿Tiene carta en inglés?",        ru:"Есть меню на английском?" },
-  ]},
-  { id:"shop", emoji:"🛍️", title:"Покупки", phrases:[
-    { es:"¿Cuánto cuesta esto?",           ru:"Сколько это стоит?" },
-    { es:"¿Tiene una talla más grande?",   ru:"Есть размер побольше?" },
-    { es:"Me lo llevo.",                   ru:"Я это возьму." },
-    { es:"¿Puedo pagar con tarjeta?",      ru:"Можно оплатить картой?" },
-    { es:"¿Dónde está la caja?",           ru:"Где касса?" },
-    { es:"¿Tiene descuento?",              ru:"Есть скидка?" },
-    { es:"Solo estoy mirando, gracias.",   ru:"Я просто смотрю, спасибо." },
-  ]},
-  { id:"transport", emoji:"🚌", title:"Транспорт", phrases:[
-    { es:"¿Dónde está la estación de metro?", ru:"Где станция метро?" },
-    { es:"¿Cómo llego a...?",               ru:"Как добраться до...?" },
-    { es:"Un billete para..., por favor.",   ru:"Один билет до..., пожалуйста." },
-    { es:"¿A qué hora sale el tren?",        ru:"В котором часу поезд?" },
-    { es:"¿Está lejos de aquí?",             ru:"Это далеко?" },
-    { es:"Gire a la derecha / izquierda.",   ru:"Поверните направо / налево." },
-    { es:"Todo recto.",                       ru:"Прямо." },
-  ]},
-  { id:"hotel", emoji:"🏨", title:"Отель", phrases:[
-    { es:"Tengo una reserva a nombre de...", ru:"У меня бронь на имя..." },
-    { es:"¿A qué hora es el check-out?",    ru:"В котором часу выезд?" },
-    { es:"¿Tiene wifi?",                    ru:"Есть wi-fi?" },
-    { es:"La habitación es muy ruidosa.",   ru:"Номер очень шумный." },
-    { es:"¿Puede despertarme a las 7?",     ru:"Можете разбудить в 7?" },
-    { es:"Necesito toallas limpias.",       ru:"Мне нужны чистые полотенца." },
-  ]},
-  { id:"emergency", emoji:"🆘", title:"Экстренные фразы", phrases:[
-    { es:"¡Ayuda!",                ru:"Помогите!" },
-    { es:"Llame a la policía.",    ru:"Вызовите полицию." },
-    { es:"Necesito un médico.",    ru:"Мне нужен врач." },
-    { es:"Me han robado.",         ru:"Меня ограбили." },
-    { es:"Me he perdido.",         ru:"Я заблудился / заблудилась." },
-    { es:"No entiendo.",           ru:"Я не понимаю." },
-    { es:"¿Habla ruso?",           ru:"Вы говорите по-русски?" },
-  ]},
-];
+const GRAMMAR={
+A1:[
+  {type:'mc',q:'Yo ___ María.',opts:['soy','estoy','es','está'],ans:0,tip:'ser = постоянные характеристики (имя, профессия)'},
+  {type:'mc',q:'El libro ___ en la mesa.',opts:['es','soy','está','estoy'],ans:2,tip:'estar = местоположение'},
+  {type:'mc',q:'¿Cómo ___ tú?',opts:['eres','estás','es','está'],ans:1,tip:'estar — состояние, самочувствие'},
+  {type:'mc',q:'Mi padre ___ médico.',opts:['está','estoy','es','eres'],ans:2,tip:'ser — профессия (постоянно)'},
+  {type:'fill',q:'Yo habl___ español.',ans:'o',tip:'Глаголы -ar: yo → -o'},
+  {type:'fill',q:'Ella com___ mucho.',ans:'e',tip:'Глаголы -er: ella → -e'},
+  {type:'fill',q:'Nosotros viv___ aquí.',ans:'imos',tip:'Глаголы -ir: nosotros → -imos'},
+  {type:'fill',q:'Ellos trabaj___ en Madrid.',ans:'an',tip:'Глаголы -ar: ellos → -an'},
+  {type:'fill',q:'Tú beb___ agua.',ans:'es',tip:'Глаголы -er: tú → -es'},
+  {type:'mc',q:'___ casa es grande.',opts:['El','La','Los','Las'],ans:1,tip:'casa — женский род → la'},
+  {type:'mc',q:'Tengo ___ perro.',opts:['una','unos','un','la'],ans:2,tip:'perro — мужской, единственное → un'},
+  {type:'mc',q:'___ libros son míos.',opts:['Los','La','El','Una'],ans:0,tip:'libros — мужской, мн.ч. → los'},
+  {type:'fill',q:'libro → (plural)',ans:'libros',tip:'Слова на гласную + s'},
+  {type:'fill',q:'ciudad → (plural)',ans:'ciudades',tip:'Слова на согласную + es'},
+  {type:'mc',q:'¿___ es tu nombre?',opts:['Cómo','Qué','Dónde','Cuándo'],ans:1,tip:'¿Cómo te llamas? / ¿Qué es tu nombre?'},
+  {type:'mc',q:'Yo ___ en Madrid. (vivir)',opts:['vivo','vive','viven','vivimos'],ans:0,tip:'vivir, yo → vivo'},
+  {type:'mc',q:'¿Cuántos años ___ tú? (tener)',opts:['tienes','tiene','tengo','tienen'],ans:0,tip:'tener — tú → tienes'},
+  {type:'fill',q:'Me llam___ Ana.',ans:'o',tip:'llamarse, yo → me llamo'},
+  {type:'mc',q:'Son las tres ___ la tarde.',opts:['de','del','en','por'],ans:0,tip:'de la tarde — после полудня'},
+  {type:'mc',q:'___ gato es negro.',opts:['La','El','Los','Una'],ans:1,tip:'gato — мужской род → el'},
+],
+A2:[
+  {type:'mc',q:'La manzana ___ verde. (цвет по природе)',opts:['está','estoy','es','eres'],ans:2,tip:'ser — постоянные свойства (природный цвет)'},
+  {type:'mc',q:'Pedro ___ cansado hoy.',opts:['es','ser','está','estás'],ans:2,tip:'estar — временное состояние'},
+  {type:'mc',q:'Ayer yo ___ paella. (pretérito)',opts:['comí','como','comía','comeré'],ans:0,tip:'pretérito indefinido: yo comer → comí'},
+  {type:'fill',q:'Ella ___ (ir) al mercado ayer.',ans:'fue',tip:'ir/ser — pretérito: fue (нерегулярный)'},
+  {type:'fill',q:'Nosotros ___ (hablar) con Juan ayer.',ans:'hablamos',tip:'hablar, nosotros, indefinido → hablamos'},
+  {type:'mc',q:'Yo me ___ a las 7. (levantarse)',opts:['levanto','levanta','levantan','levantas'],ans:0,tip:'возвратные глаголы: yo me levanto'},
+  {type:'fill',q:'Ella se ___ (llamar) Ana.',ans:'llama',tip:'llamarse: ella se llama'},
+  {type:'mc',q:'¿A qué hora te ___ (acostarse)?',opts:['acuestas','acuesta','acuestás','acostas'],ans:0,tip:'acostarse (o→ue) tú → te acuestas'},
+  {type:'mc',q:'___ doy el libro a ti →',opts:['Me lo','Te lo','Se lo','Nos lo'],ans:1,tip:'a ti = te; el libro = lo → Te lo doy'},
+  {type:'mc',q:'Voy a estudiar ___ aprender.',opts:['por','para','en','de'],ans:1,tip:'para = цель'},
+  {type:'fill',q:'Estudio español ___ mejorar mi trabajo.',ans:'para',tip:'para — цель'},
+  {type:'mc',q:'Lo hice ___ ti.',opts:['para','por','en','con'],ans:1,tip:'por — причина / ради кого-то'},
+  {type:'mc',q:'Cuando ___ pequeño, jugaba al fútbol.',opts:['era','fue','es','seré'],ans:0,tip:'imperfecto — описание прошлого состояния: era'},
+  {type:'fill',q:'Mientras yo ___ (leer), él llegó.',ans:'leía',tip:'imperfecto — параллельное действие: leía'},
+  {type:'mc',q:'Ayer ___ mucho. (llover)',opts:['llovió','llovia','llovía','llueve'],ans:0,tip:'indefinido — конкретный факт прошлого: llovió'},
+  {type:'mc',q:'¿Cuánto ___ este abrigo? (costar)',opts:['cuesta','cuestan','cueste','costar'],ans:0,tip:'costar (o→ue): cuesta'},
+  {type:'fill',q:'Ella ___ (poder) hablar tres idiomas.',ans:'puede',tip:'poder (o→ue): puede'},
+  {type:'mc',q:'Hay que ___ más ejercicio.',opts:['haces','hacer','hacemos','hagas'],ans:1,tip:'hay que + infinitivo'},
+  {type:'mc',q:'¿Te ___ el cine? (gustar)',opts:['gustas','gusta','gustan','gusto'],ans:1,tip:'gustar: el cine → le gusta'},
+  {type:'fill',q:'A mí me ___ (gustar) los gatos.',ans:'gustan',tip:'gustar: los gatos (мн.ч.) → gustan'},
+],
+B1:[
+  {type:'mc',q:'Quiero que tú ___ (venir) pronto.',opts:['vienes','vengas','vendrás','veniste'],ans:1,tip:'subjuntivo presente после querer que: vengas'},
+  {type:'fill',q:'Es importante que nosotros ___ (estudiar).',ans:'estudiemos',tip:'subjuntivo: nosotros estudiar → estudiemos'},
+  {type:'fill',q:'Espero que ella ___ (estar) bien.',ans:'esté',tip:'subjuntivo de estar: esté'},
+  {type:'mc',q:'Si tuviera dinero, ___ (viajar).',opts:['viajé','viajo','viajaría','viajaré'],ans:2,tip:'condicional: viajaría'},
+  {type:'mc',q:'Llevo dos horas ___ (estudiar).',opts:['estudié','estudiar','estudiando','estudio'],ans:2,tip:'llevar + gerundio: estudiando'},
+  {type:'fill',q:'Acaba de ___ (salir).',ans:'salir',tip:'acabar de + infinitivo: acaba de salir'},
+  {type:'mc',q:'Cuando ___ (llegar), llámame.',opts:['llegas','llegues','llegaste','llegarás'],ans:1,tip:'subjuntivo en frases temporales futuras: llegues'},
+  {type:'mc',q:'Para que ___ (entender), te lo explico.',opts:['entiendes','entiendas','entenderás','entendiste'],ans:1,tip:'para que + subjuntivo: entiendas'},
+  {type:'fill',q:'Le dije que ___ (venir, él).',ans:'viniera',tip:'subjuntivo imperfecto: dijera → viniera'},
+  {type:'mc',q:'La carta fue ___ por el director. (escribir)',opts:['escrito','escrita','escribir','escribió'],ans:1,tip:'pasiva: ser + participio (concuerda): fue escrita'},
+  {type:'fill',q:'El proyecto ha sido ___. (aprobar)',ans:'aprobado',tip:'pasiva perfecta: ha sido aprobado'},
+  {type:'mc',q:'He ___ (comer) ya.',opts:['comido','comiendo','comer','comí'],ans:0,tip:'pretérito perfecto: he comido'},
+  {type:'fill',q:'Había ___ (salir) cuando llegué.',ans:'salido',tip:'pretérito pluscuamperfecto: había salido'},
+  {type:'mc',q:'¿___ (poder, tú) ayudarme?',opts:['Puedes','Podrías','Puedas','Pudiste'],ans:1,tip:'condicional de cortesía: Podrías'},
+  {type:'fill',q:'No ___ (haber) nadie en la sala.',ans:'había',tip:'había — imperfecto de haber (existencial)'},
+  {type:'mc',q:'Aunque ___ (llover), iré.',opts:['llueve','lloverá','llueva','llovió'],ans:2,tip:'aunque + subjuntivo (concesiva futura): llueva'},
+  {type:'mc',q:'Por mucho que ___ (estudiar), necesitas práctica.',opts:['estudies','estudias','estudiabas','estudiarás'],ans:0,tip:'por mucho que + subjuntivo: estudies'},
+  {type:'fill',q:'Está ___ (ver) la televisión.',ans:'viendo',tip:'estar + gerundio: viendo'},
+  {type:'mc',q:'Se ___ (prohibir) fumar aquí.',opts:['prohíbe','prohibe','prohíben','prohiben'],ans:0,tip:'se prohíbe — pasiva refleja impersonal'},
+  {type:'fill',q:'Habré ___ (terminar) para las cinco.',ans:'terminado',tip:'futuro perfecto: habré terminado'},
+],
+B2:[
+  {type:'mc',q:'Quería que ella ___ (venir).',opts:['venga','viniera','viene','vendría'],ans:1,tip:'imperfecto subjuntivo tras quería que: viniera'},
+  {type:'fill',q:'Si ___ (tener) tiempo, te llamaría.',ans:'tuviera',tip:'condicional irreal: si + imperfecto subjuntivo'},
+  {type:'mc',q:'Era necesario que todos ___ (estar) presentes.',opts:['están','estén','estuvieran','estarán'],ans:2,tip:'imperfecto subjuntivo: estuvieran'},
+  {type:'fill',q:'Ojalá ___ (poder, yo) ir contigo.',ans:'pudiera',tip:'ojalá + imperfecto subjuntivo: pudiera'},
+  {type:'mc',q:'Me alegra que ___ (venir, tú) hoy.',opts:['vienes','vengas','vinieras','vendrás'],ans:1,tip:'me alegra que + presente subjuntivo: vengas'},
+  {type:'fill',q:'No creo que ___ (tener, él) razón.',ans:'tenga',tip:'no creer que + subjuntivo: tenga'},
+  {type:'mc',q:'Si hubiera sabido, ___ (decirte).',opts:['te decía','te diré','te habría dicho','te dije'],ans:2,tip:'condicional compuesto: te habría dicho'},
+  {type:'fill',q:'Sería bueno que ___ (venir, ellos).',ans:'vinieran',tip:'sería bueno que + imperfecto subjuntivo: vinieran'},
+  {type:'mc',q:'___ que hubiera dicho eso. (dudar)',opts:['Dudo','Duda','Dudé','Dudaba'],ans:0,tip:'dudar que + subjuntivo'},
+  {type:'fill',q:'El informe fue ___ (redactar) por el equipo.',ans:'redactado',tip:'pasiva: fue redactado'},
+  {type:'mc',q:'Los resultados serán ___ mañana. (publicar)',opts:['publicado','publicados','publicar','publica'],ans:1,tip:'pasiva: concuerda con los resultados → publicados'},
+  {type:'mc',q:'La propuesta ___ (rechazar) ayer.',opts:['fue rechazada','fueron rechazadas','rechazaron','rechazó'],ans:0,tip:'pasiva: la propuesta fue rechazada'},
+  {type:'fill',q:'Lleva años ___ (trabajar) en ese proyecto.',ans:'trabajando',tip:'llevar + gerundio'},
+  {type:'mc',q:'¿Dónde ___ mi móvil? (suposición)',opts:['estará','está','esté','estaría'],ans:0,tip:'futuro de probabilidad: estará (suposición presente)'},
+  {type:'fill',q:'Cuando llegué, ella ya ___ (salir).',ans:'había salido',tip:'pluscuamperfecto: había salido'},
+  {type:'mc',q:'Hay que ___ en cuenta todos los factores.',opts:['tenemos','tener','tengamos','tiene'],ans:1,tip:'hay que + infinitivo'},
+  {type:'fill',q:'___ (ser) como fuere, hay que actuar.',ans:'Sea',tip:'sea como fuere — fórmula concesiva'},
+  {type:'mc',q:'El hecho de que ___ (venir) me alegra.',opts:['vengas','vienes','vendrás','vinieras'],ans:0,tip:'el hecho de que + subjuntivo: vengas'},
+  {type:'fill',q:'No ___ (haber) terminado cuando llamaste.',ans:'había',tip:'pluscuamperfecto: había terminado'},
+  {type:'mc',q:'Antes de que ___ (llegar), prepara todo.',opts:['llegue','llega','llegará','llegaste'],ans:0,tip:'antes de que + subjuntivo: llegue'},
+],
+C1:[
+  {type:'fill',q:'Por más que ___ (intentar, él), no lo logrará.',ans:'intente',tip:'por más que + subjuntivo: intente'},
+  {type:'mc',q:'Dondequiera que ___ (ir), te seguiré.',opts:['vas','vayas','fueras','irías'],ans:1,tip:'dondequiera que + subjuntivo: vayas'},
+  {type:'fill',q:'Quien ___ (decir) eso no conoce la situación.',ans:'diga',tip:'quien + subjuntivo (referencia indefinida): diga'},
+  {type:'mc',q:'Como ___ (volver) tarde, habrá problemas.',opts:['vuelves','vuelva','volvías','volverás'],ans:1,tip:'como + subjuntivo (condicional con amenaza): vuelva'},
+  {type:'fill',q:'___ (haber) quien diga lo contrario.',ans:'Habrá',tip:'futuro de probabilidad: habrá'},
+  {type:'mc',q:'Estoy harto de que siempre ___ (interrumpirme).',opts:['me interrumpes','me interrumpas','me interrumpías','me interrumpirás'],ans:1,tip:'harto de que + subjuntivo: me interrumpas'},
+  {type:'fill',q:'Eso ___ (implicar) una serie de consecuencias.',ans:'implica',tip:'implicar, presente indicativo'},
+  {type:'mc',q:'Fue ___ que compré ese libro. (allí)',opts:['donde','adonde','adónde','dónde'],ans:0,tip:'fue donde (relativo con antecedente lugar)'},
+  {type:'mc',q:'Para cuando llegues, ya ___ (terminar, yo).',opts:['terminaré','habré terminado','terminaba','hubiera terminado'],ans:1,tip:'futuro perfecto: habré terminado'},
+  {type:'fill',q:'___ (suponer) que tengas razón, ¿qué propones?',ans:'Supongamos',tip:'subjuntivo de suposición: supongamos'},
+  {type:'mc',q:'No hay quien ___ (poder) con él.',opts:['pueda','puede','pudiera','podrá'],ans:0,tip:'no hay quien + subjuntivo: pueda'},
+  {type:'fill',q:'Si bien es cierto que tiene méritos, ___ (caber) señalar sus limitaciones.',ans:'cabe',tip:'si bien... cabe señalar — construcción formal'},
+  {type:'mc',q:'Rara vez ___ (tener) ocasión de verle.',opts:['tenía','tengo','tenga','tuve'],ans:0,tip:'rara vez + imperfecto (inversión estilística)'},
+  {type:'fill',q:'Lejos de ___ (resolver) el problema, lo agrava.',ans:'resolver',tip:'lejos de + infinitivo'},
+  {type:'mc',q:'Conviene que ___ (recordar, vosotros) las normas.',opts:['recordáis','recordéis','recordabais','recordaréis'],ans:1,tip:'conviene que + subjuntivo: recordéis'},
+],
+};
 
-// ══════════════════════════════
-//  STORAGE
-// ══════════════════════════════
+const CONVERSATIONS={
+A1:[
+  {title:'Presentación',icon:'👋',desc:'Познакомься с кем-то новым',
+   phrases:[
+    {es:'¿Cómo te llamas?',ru:'Как тебя зовут?'},
+    {es:'Me llamo Ana. ¿Y tú?',ru:'Меня зовут Ана. А тебя?'},
+    {es:'Soy de Rusia.',ru:'Я из России.'},
+    {es:'¿De dónde eres?',ru:'Откуда ты?'},
+    {es:'¿A qué te dedicas?',ru:'Чем ты занимаешься?'},
+    {es:'Soy estudiante.',ru:'Я студентка.'},
+    {es:'Encantado/a de conocerte.',ru:'Приятно познакомиться.'},
+    {es:'Igualmente.',ru:'Взаимно.'},
+   ]},
+  {title:'En el café',icon:'☕',desc:'Заказывай кофе и еду',
+   phrases:[
+    {es:'Buenos días, ¿qué desea?',ru:'Доброе утро, что желаете?'},
+    {es:'Quiero un café con leche, por favor.',ru:'Мне кофе с молоком, пожалуйста.'},
+    {es:'¿Algo más?',ru:'Что-нибудь ещё?'},
+    {es:'Un trozo de tarta, por favor.',ru:'Кусочек торта, пожалуйста.'},
+    {es:'¿Cuánto es?',ru:'Сколько стоит?'},
+    {es:'Son tres euros.',ru:'Три евро.'},
+    {es:'¿Puedo pagar con tarjeta?',ru:'Могу заплатить картой?'},
+   ]},
+  {title:'De compras',icon:'🛍️',desc:'Покупки в магазине',
+   phrases:[
+    {es:'¿Cuánto cuesta esto?',ru:'Сколько это стоит?'},
+    {es:'¿Tiene una talla más grande?',ru:'Есть размер побольше?'},
+    {es:'Me lo llevo.',ru:'Я это беру.'},
+    {es:'¿Dónde están los probadores?',ru:'Где примерочные?'},
+    {es:'¿Tienen rebajas?',ru:'У вас есть распродажа?'},
+   ]},
+  {title:'Pedir dirección',icon:'🗺️',desc:'Спроси дорогу',
+   phrases:[
+    {es:'Perdona, ¿dónde está el metro?',ru:'Извини, где метро?'},
+    {es:'Sigue todo recto.',ru:'Иди прямо.'},
+    {es:'Gira a la derecha / izquierda.',ru:'Повернись направо / налево.'},
+    {es:'Está a cinco minutos a pie.',ru:'Пять минут пешком.'},
+    {es:'Gracias, muy amable.',ru:'Спасибо, очень мило.'},
+   ]},
+],
+A2:[
+  {title:'En el médico',icon:'🏥',desc:'Приём у врача',
+   phrases:[
+    {es:'Tengo dolor de cabeza.',ru:'У меня болит голова.'},
+    {es:'¿Desde cuándo se siente así?',ru:'Как давно вам так?'},
+    {es:'Desde ayer por la noche.',ru:'С вчерашнего вечера.'},
+    {es:'¿Tiene fiebre?',ru:'У вас температура?'},
+    {es:'Voy a recetarle algo.',ru:'Я выпишу вам рецепт.'},
+    {es:'Tome una pastilla tres veces al día.',ru:'Принимайте по таблетке три раза в день.'},
+   ]},
+  {title:'Reservar hotel',icon:'🏨',desc:'Забронируй номер',
+   phrases:[
+    {es:'Quisiera reservar una habitación.',ru:'Я хотел бы забронировать номер.'},
+    {es:'¿Para cuántas noches?',ru:'На сколько ночей?'},
+    {es:'Dos noches, del viernes al domingo.',ru:'Две ночи, с пятницы по воскресенье.'},
+    {es:'¿Habitación individual o doble?',ru:'Одноместный или двухместный?'},
+    {es:'¿El desayuno está incluido?',ru:'Завтрак включён?'},
+    {es:'¿Cuál es el precio por noche?',ru:'Какова цена за ночь?'},
+   ]},
+  {title:'En el aeropuerto',icon:'✈️',desc:'В аэропорту',
+   phrases:[
+    {es:'¿Dónde está la facturación?',ru:'Где стойка регистрации?'},
+    {es:'¿Cuánto equipaje puedo llevar?',ru:'Сколько багажа можно взять?'},
+    {es:'Mi vuelo sale a las diez.',ru:'Мой рейс в десять.'},
+    {es:'¿Hay retrasos?',ru:'Есть задержки?'},
+    {es:'¿Puerta de embarque?',ru:'Выход на посадку?'},
+   ]},
+  {title:'Hacer planes',icon:'📅',desc:'Договоритесь о встрече',
+   phrases:[
+    {es:'¿Qué haces este fin de semana?',ru:'Что делаешь на выходных?'},
+    {es:'¿Quedamos el sábado?',ru:'Встретимся в субботу?'},
+    {es:'Me viene bien a las seis.',ru:'Мне удобно в шесть.'},
+    {es:'Quedamos en el bar de siempre.',ru:'Встречаемся в нашем баре.'},
+    {es:'¡Perfecto! Hasta el sábado.',ru:'Отлично! До субботы.'},
+   ]},
+],
+B1:[
+  {title:'Entrevista de trabajo',icon:'💼',desc:'Собеседование',
+   phrases:[
+    {es:'¿Por qué quiere trabajar con nosotros?',ru:'Почему вы хотите работar у нас?'},
+    {es:'Tengo experiencia en marketing digital.',ru:'У меня опыт в digital-маркетинге.'},
+    {es:'¿Cuáles son sus puntos fuertes?',ru:'Каковы ваши сильные стороны?'},
+    {es:'Soy una persona organizada y proactiva.',ru:'Я организованный и проактивный человек.'},
+    {es:'¿Cuáles son sus expectativas salariales?',ru:'Каковы ваши зарплатные ожидания?'},
+    {es:'Estoy dispuesto a negociar.',ru:'Я готов к переговорам.'},
+   ]},
+  {title:'Expresar opinión',icon:'💬',desc:'Выражай своё мнение',
+   phrases:[
+    {es:'En mi opinión, es importante...',ru:'По-моему, важно...'},
+    {es:'Desde mi punto de vista...',ru:'С моей точки зрения...'},
+    {es:'Creo que tienes razón.',ru:'Думаю, ты прав(а).'},
+    {es:'No estoy del todo de acuerdo.',ru:'Я не совсем согласен/согласна.'},
+    {es:'Por un lado... por otro lado...',ru:'С одной стороны... с другой стороны...'},
+    {es:'Sin duda alguna...',ru:'Без сомнения...'},
+   ]},
+  {title:'Hacer una reclamación',icon:'⚠️',desc:'Подай жалобу',
+   phrases:[
+    {es:'Quisiera hacer una reclamación.',ru:'Я хотел бы подать жалобу.'},
+    {es:'Este producto está defectuoso.',ru:'Этот товар бракованный.'},
+    {es:'Me gustaría que me devolvieran el dinero.',ru:'Я хотел бы получить возврат денег.'},
+    {es:'¿Pueden cambiarlo, por favor?',ru:'Могут ли его заменить?'},
+   ]},
+  {title:'Hablar de noticias',icon:'📰',desc:'Обсуждение новостей',
+   phrases:[
+    {es:'¿Has visto las noticias de hoy?',ru:'Ты видел(а) сегодняшние новости?'},
+    {es:'Sí, es una situación muy complicada.',ru:'Да, ситуация очень сложная.'},
+    {es:'¿Qué opinas al respecto?',ru:'Что ты думаешь по этому поводу?'},
+    {es:'Me parece que hay que actuar.',ru:'Думаю, нужно действовать.'},
+    {es:'Hay que tener en cuenta todos los factores.',ru:'Надо учитывать все факторы.'},
+   ]},
+],
+B2:[
+  {title:'Reunión de negocios',icon:'🤝',desc:'Деловая встреча',
+   phrases:[
+    {es:'Pasemos al orden del día.',ru:'Перейдём к повестке дня.'},
+    {es:'¿A qué conclusiones hemos llegado?',ru:'К каким выводам мы пришли?'},
+    {es:'Propongo que retomemos este punto.',ru:'Предлагаю вернуться к этому пункту.'},
+    {es:'Hay que sopesar los pros y los contras.',ru:'Нужно взвесить все за и против.'},
+    {es:'¿Cuál es el plazo de entrega?',ru:'Каков срок сдачи?'},
+    {es:'Queda pendiente de aprobación.',ru:'Ожидает одобрения.'},
+   ]},
+  {title:'Debate académico',icon:'🎓',desc:'Академическая дискуссия',
+   phrases:[
+    {es:'Cabe señalar que los datos muestran...',ru:'Стоит отметить, что данные показывают...'},
+    {es:'Contrariamente a lo que se afirma...',ru:'Вопреки тому, что утверждается...'},
+    {es:'En este sentido, convendría...',ru:'В этом отношении было бы уместно...'},
+    {es:'La evidencia apunta a que...',ru:'Данные указывают на то, что...'},
+    {es:'Habría que matizar que...',ru:'Следует уточнить, что...'},
+   ]},
+  {title:'Correspondencia formal',icon:'✉️',desc:'Деловая переписка',
+   phrases:[
+    {es:'Estimado/a señor/a:',ru:'Уважаемый/ая господин/госпожа:'},
+    {es:'Me dirijo a usted para...',ru:'Обращаюсь к вам по поводу...'},
+    {es:'En espera de su respuesta,',ru:'В ожидании вашего ответа,'},
+    {es:'Quedo a su disposición.',ru:'Остаюсь в вашем распоряжении.'},
+    {es:'Atentamente,',ru:'С уважением,'},
+   ]},
+  {title:'Negociar',icon:'💹',desc:'Деловые переговоры',
+   phrases:[
+    {es:'¿Estaría dispuesto a negociar el precio?',ru:'Готовы ли вы обсудить цену?'},
+    {es:'Podríamos llegar a un acuerdo si...',ru:'Мы могли бы договориться, если...'},
+    {es:'Lo que no es negociable es...',ru:'То, что не обсуждается — это...'},
+    {es:'Veamos si encontramos un punto medio.',ru:'Посмотрим, найдём ли золотую середину.'},
+   ]},
+],
+C1:[
+  {title:'Debate político',icon:'🏛️',desc:'Политическая дискуссия',
+   phrases:[
+    {es:'La cuestión de fondo es...',ru:'Ключевой вопрос состоит в...'},
+    {es:'Desde una perspectiva estructural...',ru:'С точки зрения структуры...'},
+    {es:'Eso entraña una contradicción inherente.',ru:'Это несёт в себе внутреннее противоречие.'},
+    {es:'Cabe cuestionarse si...',ru:'Стоит задаться вопросом: а...'},
+    {es:'Lo que subyace a este debate es...',ru:'В основе этой дискуссии лежит...'},
+    {es:'Soslayar este problema sería un error.',ru:'Обходить эту проблему было бы ошибкой.'},
+   ]},
+  {title:'Análisis literario',icon:'📚',desc:'Литературный анализ',
+   phrases:[
+    {es:'El autor recurre a la ironía para...',ru:'Автор прибегает к иронии, чтобы...'},
+    {es:'La voz narrativa es ambivalente.',ru:'Нарративный голос амбивалентен.'},
+    {es:'El texto presenta una estructura circular.',ru:'Текст имеет кольцевую структуру.'},
+    {es:'La metáfora central articula...',ru:'Центральная метафора выстраивает...'},
+    {es:'La intertextualidad con... es evidente.',ru:'Интертекстуальность с... очевидна.'},
+   ]},
+  {title:'Presentación técnica',icon:'📊',desc:'Технический доклад',
+   phrases:[
+    {es:'A continuación expongo los resultados.',ru:'Далее представляю результаты.'},
+    {es:'Los datos corroboran la hipótesis.',ru:'Данные подтверждают гипотезу.'},
+    {es:'Dicho esto, quedan abiertas ciertas cuestiones.',ru:'При этом ряд вопросов остаётся открытым.'},
+    {es:'Quisiera destacar la relevancia de...',ru:'Хотел бы подчеркнуть важность...'},
+    {es:'En suma, podemos concluir que...',ru:'В итоге можно заключить, что...'},
+   ]},
+],
+};
 
-function saveWords() { localStorage.setItem(STORAGE_KEY, JSON.stringify(words)); }
-function saveDialogs() { localStorage.setItem(DIALOG_KEY, JSON.stringify(memorizedPhrases)); }
-
-let memorizedPhrases = {};
-
-function loadMemorized() {
-  try { memorizedPhrases = JSON.parse(localStorage.getItem(DIALOG_KEY) || '{}'); } catch(e) { memorizedPhrases = {}; }
+let state=JSON.parse(localStorage.getItem('esApp_v3')||'{}');
+function initState(){
+  if(!state.srs) state.srs={};
+  if(state.xp===undefined) state.xp=0;
+  if(state.streak===undefined) state.streak=0;
+  if(!state.lastDay) state.lastDay='';
+  if(!state.gramDone) state.gramDone={};
+  if(!state.gramCorrect) state.gramCorrect={};
+  if(!state.phraseDone) state.phraseDone={};
+  if(!state.lexFilter) state.lexFilter='all';
+  if(!state.gramLevel) state.gramLevel='A1';
+  if(!state.convLevel) state.convLevel='A1';
+  if(!state.gramIdx) state.gramIdx={};
+  updateStreak();saveState();
 }
-
-async function loadWords() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try { words = JSON.parse(saved); renderLexica(); return; } catch(e) {}
+function saveState(){localStorage.setItem('esApp_v3',JSON.stringify(state));}
+function updateStreak(){
+  const today=new Date().toDateString();
+  const yday=new Date(Date.now()-864e5).toDateString();
+  if(state.lastDay===today) return;
+  if(state.lastDay===yday) state.streak=(state.streak||0)+1;
+  else state.streak=1;
+  state.lastDay=today;
+}
+function addXP(n){
+  const prev=state.xp||0;
+  state.xp=(state.xp||0)+n;
+  saveState();updateXPBar();checkLevelUp(prev,state.xp);
+}
+function getCurrentLevel(){
+  for(let i=LEVELS.length-1;i>=0;i--){
+    if((state.xp||0)>=XP_THRESHOLDS[LEVELS[i]]) return LEVELS[i];
   }
-  try {
-    const r = await fetch('data.json?v=' + Date.now());
-    if (!r.ok) throw 0;
-    const d = await r.json();
-    words = d.words || [];
-    saveWords();
-  } catch(e) {
-    words = [
-      { id:1, es:"hola",    ru:"привет",   example:"¡Hola, amigo!", learned:false },
-      { id:2, es:"gracias", ru:"спасибо",  example:"Muchas gracias.", learned:false },
-      { id:3, es:"por favor", ru:"пожалуйста", example:"Una mesa, por favor.", learned:false },
-    ];
+  return 'A1';
+}
+function updateXPBar(){
+  const lv=getCurrentLevel();
+  const lvIdx=LEVELS.indexOf(lv);
+  const nextLv=LEVELS[lvIdx+1];
+  const cur=XP_THRESHOLDS[lv];
+  const next=nextLv?XP_THRESHOLDS[nextLv]:XP_THRESHOLDS['C1']+200;
+  const pct=Math.min(100,((state.xp-cur)/(next-cur))*100);
+  document.getElementById('xpBar').style.width=pct+'%';
+  document.getElementById('xpLabel').textContent=(state.xp||0)+' XP';
+  document.getElementById('xpNext').textContent=nextLv?'до '+nextLv+': '+(next-state.xp)+' XP':'Максимум!';
+  document.getElementById('levelBadge').textContent=lv;
+}
+function checkLevelUp(prev,cur){
+  for(const lv of LEVELS){
+    if(prev<XP_THRESHOLDS[lv]&&cur>=XP_THRESHOLDS[lv]){
+      document.getElementById('levelupTitle').textContent='Уровень '+lv+'!';
+      document.getElementById('levelupSub').textContent='Открыт уровень '+lv+'. Поздравляем!';
+      document.getElementById('levelup').classList.add('show');
+    }
   }
-  renderLexica();
 }
-
-// ══════════════════════════════
-//  LEXICA
-// ══════════════════════════════
-
-function renderLexica() {
-  updateStats();
-  renderCard();
-  if (document.getElementById('wordListSection').style.display !== 'none') renderWordList();
+function showToast(msg,dur=2000){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
 }
-
-function updateStats() {
-  const learned = words.filter(w => w.learned).length;
-  document.getElementById('statsHeader').innerHTML = `<b>${learned}</b> / ${words.length} выучено`;
+let curSection='lex';
+function showSection(s){
+  curSection=s;
+  document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  const map={lex:'secLex',gram:'secGram',conv:'secConv'};
+  document.getElementById(map[s]).classList.add('active');
+  document.querySelectorAll('.nav-btn')[['lex','gram','conv'].indexOf(s)].classList.add('active');
+  document.getElementById('mainScroll').scrollTop=0;
+  if(s==='lex') renderLex();
+  if(s==='gram') renderGram();
+  if(s==='conv') renderConv();
 }
-
-function renderCard() {
-  if (!words.length) {
-    document.getElementById('cardCounter').textContent = '0 / 0';
-    document.getElementById('cardWordES').textContent = '—';
-    document.getElementById('cardWordRU').textContent = '—';
-    return;
-  }
-  if (currentIdx >= words.length) currentIdx = 0;
-  const w = words[currentIdx];
-  document.getElementById('cardCounter').textContent = `${currentIdx+1} / ${words.length}`;
-  document.getElementById('cardWordES').textContent = w.es;
-  document.getElementById('cardWordRU').textContent = w.ru;
-  document.getElementById('cardExample').textContent = w.example || '';
-  document.getElementById('cardInner').classList.remove('flipped');
-  document.getElementById('cardActions').style.display = 'none';
-  cardFlipped = false;
-}
-
-function flipCard() {
-  cardFlipped = !cardFlipped;
-  document.getElementById('cardInner').classList.toggle('flipped', cardFlipped);
-  document.getElementById('cardActions').style.display = cardFlipped ? 'flex' : 'none';
-}
-
-function nextCard() { currentIdx = (currentIdx+1) % words.length; renderCard(); }
-function prevCard() { currentIdx = (currentIdx-1+words.length) % words.length; renderCard(); }
-
-function markCard(learned) {
-  words[currentIdx].learned = learned;
-  saveWords();
-  updateStats();
-  showToast(learned ? '✓ Отмечено как выученное' : '⟳ Будет повторяться');
-  setTimeout(nextCard, 350);
-}
-
-function toggleWordList() {
-  const s = document.getElementById('wordListSection');
-  const open = s.style.display === 'none';
-  s.style.display = open ? 'block' : 'none';
-  if (open) renderWordList();
-}
-
-function filterList(f, btn) {
-  listFilter = f;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderWordList();
-}
-
-function renderWordList() {
-  let filtered = words;
-  if (listFilter === 'learned') filtered = words.filter(w => w.learned);
-  if (listFilter === 'new')     filtered = words.filter(w => !w.learned);
-  const c = document.getElementById('wordList');
-  if (!filtered.length) { c.innerHTML = '<div class="empty">Нет слов в этой категории</div>'; return; }
-  c.innerHTML = filtered.map(w => `
-    <div class="word-item ${w.learned?'learned':''}">
-      <div class="word-dot"></div>
-      <div class="word-es">${w.es}</div>
-      <div class="word-ru">${w.ru}</div>
-    </div>`).join('');
-}
-
-// ── Add word ──
-function openAddSheet()  { document.getElementById('addSheet').classList.add('open'); }
-function closeAddSheet() { document.getElementById('addSheet').classList.remove('open'); }
-function closeSheetIfBg(e) { if (e.target === document.getElementById('addSheet')) closeAddSheet(); }
-
-function addWord() {
-  const es = document.getElementById('inputES').value.trim().toLowerCase();
-  const ru = document.getElementById('inputRU').value.trim();
-  const ex = document.getElementById('inputEx').value.trim();
-  if (!es || !ru) { showToast('⚠️ Заполни оба поля'); return; }
-  const maxId = words.reduce((m,w) => Math.max(m,w.id), 0);
-  words.push({ id:maxId+1, es, ru, example:ex||'', learned:false });
-  saveWords();
-  renderLexica();
-  document.getElementById('inputES').value = '';
-  document.getElementById('inputRU').value = '';
-  document.getElementById('inputEx').value = '';
-  closeAddSheet();
-  showToast('✓ Добавлено: ' + es);
-}
-
-// swipe
-let swipeX = 0;
-document.getElementById('view-lexica').addEventListener('touchstart', e => { swipeX = e.touches[0].clientX; }, { passive:true });
-document.getElementById('view-lexica').addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].clientX - swipeX;
-  if (Math.abs(dx) > 60) { if (dx < 0) nextCard(); else prevCard(); }
-}, { passive:true });
-
-// ══════════════════════════════
-//  GRAMMAR
-// ══════════════════════════════
-
-let grammarFilter = 'Все';
-let grammarQueue  = [];
-let grammarGIdx   = 0;
-let grammarRight  = 0;
-let grammarWrong  = 0;
-
-function getGrammarTopics() {
-  return ['Все', ...new Set(grammarExercises.map(e => e.topic))];
-}
-
-function buildTopicFilter() {
-  const c = document.getElementById('grammarTopicFilter');
-  c.innerHTML = getGrammarTopics().map(t =>
-    `<button class="topic-chip ${t===grammarFilter?'active':''}" onclick="setGrammarFilter('${t}',this)">${t}</button>`
-  ).join('');
-}
-
-function setGrammarFilter(topic, btn) {
-  grammarFilter = topic;
-  document.querySelectorAll('.topic-chip').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  restartGrammar();
-}
-
-function restartGrammar() {
-  const pool = grammarFilter === 'Все'
-    ? [...grammarExercises]
-    : grammarExercises.filter(e => e.topic === grammarFilter);
-  grammarQueue = pool.sort(() => Math.random() - 0.5);
-  grammarGIdx = 0; grammarRight = 0; grammarWrong = 0;
-  document.getElementById('grammarRight').textContent = 0;
-  document.getElementById('grammarWrong').textContent = 0;
-  document.getElementById('grammarDone').style.display = 'none';
-  document.getElementById('exerciseContainer').style.display = 'block';
-  renderExercise();
-}
-
-function renderExercise() {
-  if (grammarGIdx >= grammarQueue.length) {
-    document.getElementById('exerciseContainer').style.display = 'none';
-    document.getElementById('grammarDone').style.display = 'block';
-    document.getElementById('grammarDoneScore').textContent =
-      `${grammarRight} правильных из ${grammarQueue.length}`;
-    return;
-  }
-  const ex = grammarQueue[grammarGIdx];
-  document.getElementById('exerciseTopicLabel').textContent = ex.topic;
-  document.getElementById('exerciseQuestion').textContent = ex.q;
-  document.getElementById('grammarNextBtn').classList.remove('visible');
-
-  const grid = document.getElementById('optionsGrid');
-  grid.innerHTML = '';
-  ex.opts.forEach((opt, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'option-btn';
-    btn.textContent = opt;
-    btn.onclick = () => checkGrammar(i, ex, grid);
-    grid.appendChild(btn);
+function setupTabs(containerId,callback){
+  document.getElementById(containerId).querySelectorAll('.ltab').forEach(t=>{
+    t.addEventListener('click',function(){
+      document.getElementById(containerId).querySelectorAll('.ltab').forEach(x=>x.classList.remove('active'));
+      this.classList.add('active');callback(this.dataset.lv);
+    });
   });
 }
-
-function checkGrammar(chosen, ex, grid) {
-  const btns = grid.querySelectorAll('.option-btn');
-  btns.forEach(b => { b.disabled = true; b.onclick = null; });
-  if (chosen === ex.ans) {
-    btns[chosen].classList.add('correct');
-    grammarRight++;
-    document.getElementById('grammarRight').textContent = grammarRight;
-    showToast('🎉 Правильно!');
-  } else {
-    btns[chosen].classList.add('wrong');
-    btns[ex.ans].classList.add('reveal');
-    grammarWrong++;
-    document.getElementById('grammarWrong').textContent = grammarWrong;
-    showToast('✗ Неверно — ' + ex.opts[ex.ans]);
+let srsQueue=[],srsIdx=0,cardFlipped=false;
+function getSRSCard(word){
+  const k=word.es;
+  return state.srs[k]||{ef:2.5,interval:0,reps:0,due:0};
+}
+function sm2(card,q){
+  let{ef,interval,reps}=card;
+  if(q>=3){
+    if(reps===0) interval=1;
+    else if(reps===1) interval=6;
+    else interval=Math.round(interval*ef);
+    reps++;
+  } else {reps=0;interval=1;}
+  ef=Math.max(1.3,ef+(0.1-(5-q)*(0.08+(5-q)*0.02)));
+  return{ef,interval,reps,due:Date.now()+interval*864e5};
+}
+function buildSRSQueue(filter){
+  const now=Date.now();
+  const words=VOCAB.filter(w=>filter==='all'||w.lv===filter);
+  const due=words.filter(w=>getSRSCard(w).due<=now);
+  const newW=words.filter(w=>!state.srs[w.es]).slice(0,10);
+  srsQueue=[...due,...newW.filter(w=>!due.find(d=>d.es===w.es))].slice(0,20);
+  srsIdx=0;
+}
+function showSRSCard(){
+  if(srsIdx>=srsQueue.length){
+    document.getElementById('flipWrap').style.display='none';
+    document.getElementById('srsButtons').style.display='none';
+    document.getElementById('srsEmpty').style.display='block';
+    return;
   }
-  document.getElementById('grammarNextBtn').classList.add('visible');
+  document.getElementById('flipWrap').style.display='block';
+  document.getElementById('srsButtons').style.display='none';
+  document.getElementById('srsEmpty').style.display='none';
+  const w=srsQueue[srsIdx];
+  document.getElementById('flipWord').textContent=w.es;
+  document.getElementById('flipTrans').textContent=w.ru;
+  document.getElementById('flipEx').textContent=w.ex||'';
+  const badge=document.getElementById('flipBadge');
+  badge.textContent=w.lv;
+  badge.className='flip-level-badge tag tag-'+w.lv.toLowerCase();
+  cardFlipped=false;
+  document.getElementById('flipCard').classList.remove('flipped');
 }
-
-function nextExercise() {
-  grammarGIdx++;
-  renderExercise();
+function flipCard(){
+  cardFlipped=!cardFlipped;
+  document.getElementById('flipCard').classList.toggle('flipped',cardFlipped);
+  if(cardFlipped) document.getElementById('srsButtons').style.display='block';
 }
-
-// ══════════════════════════════
-//  DIALOGS
-// ══════════════════════════════
-
-function renderDialogs() {
-  const c = document.getElementById('dialogTopicsContainer');
-  c.innerHTML = dialogTopics.map(topic => {
-    const phrases = topic.phrases.map((p, i) => {
-      const key = topic.id + '_' + i;
-      const mem = memorizedPhrases[key];
-      return `<div class="phrase-item ${mem?'memorized':''}" onclick="togglePhrase('${topic.id}',${i},this)">
-        <div class="phrase-es">${p.es}</div>
-        <div class="phrase-ru">${p.ru}</div>
-      </div>`;
-    }).join('');
-
-    return `<div class="dialog-topic" id="dt-${topic.id}">
-      <div class="dialog-topic-header" onclick="toggleTopic('${topic.id}')">
-        <span class="dialog-topic-emoji">${topic.emoji}</span>
-        <span class="dialog-topic-name">${topic.title}</span>
-        <span class="dialog-topic-count">${topic.phrases.length} фраз</span>
-        <span class="dialog-topic-arrow">▼</span>
+function srsReview(q){
+  const w=srsQueue[srsIdx];
+  state.srs[w.es]=sm2(getSRSCard(w),q);
+  addXP(q>=3?10:2);
+  srsIdx++;saveState();updateLexStats();showSRSCard();
+}
+function renderLex(){
+  updateLexStats();
+  const filter=state.lexFilter||'all';
+  document.querySelectorAll('#lexTabs .ltab').forEach(t=>t.classList.toggle('active',t.dataset.lv===filter));
+  buildSRSQueue(filter);showSRSCard();renderWordList(filter);
+}
+function updateLexStats(){
+  const now=Date.now();
+  const due=VOCAB.filter(w=>getSRSCard(w).due<=now).length;
+  const learned=Object.values(state.srs||{}).filter(c=>c.reps>=2).length;
+  document.getElementById('statStreak').textContent=state.streak||0;
+  document.getElementById('statDue').textContent=due;
+  document.getElementById('statLearned').textContent=learned;
+}
+function renderWordList(filter){
+  const words=VOCAB.filter(w=>filter==='all'||w.lv===filter);
+  document.getElementById('wordList').innerHTML=words.map(w=>{
+    const done=getSRSCard(w).reps>=2;
+    return`<div class="card-sm" style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1">
+        <div style="font-weight:600">${w.es} <span class="tag tag-${w.lv.toLowerCase()}" style="margin-left:4px">${w.lv}</span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${w.ru}</div>
       </div>
-      <div class="dialog-phrases">${phrases}</div>
+      <div style="font-size:18px">${done?'✅':'⬜'}</div>
     </div>`;
-  }).join('');
+  }).join('')||'<div class="empty"><div class="empty-icon">📚</div><div>Нет слов</div></div>';
 }
+setupTabs('lexTabs',lv=>{state.lexFilter=lv;saveState();buildSRSQueue(lv);showSRSCard();renderWordList(lv);});
 
-function toggleTopic(id) {
-  document.getElementById('dt-' + id).classList.toggle('open');
+let gramQueue=[],gramCurIdx=0,gramAnswered=false;
+function renderGram(){
+  const lv=state.gramLevel||'A1';
+  document.querySelectorAll('#gramTabs .ltab').forEach(t=>t.classList.toggle('active',t.dataset.lv===lv));
+  buildGramQueue(lv);updateGramStats();showGramExercise();
 }
-
-function togglePhrase(topicId, idx, el) {
-  const key = topicId + '_' + idx;
-  memorizedPhrases[key] = !memorizedPhrases[key];
-  el.classList.toggle('memorized', memorizedPhrases[key]);
-  saveDialogs();
-  showToast(memorizedPhrases[key] ? '✓ Фраза запомнена' : 'Снято с запомненных');
+function buildGramQueue(lv){
+  gramQueue=GRAMMAR[lv]||[];
+  gramCurIdx=(state.gramIdx&&state.gramIdx[lv])||0;
+  if(gramCurIdx>=gramQueue.length) gramCurIdx=0;
+  gramAnswered=false;
 }
-
-// ══════════════════════════════
-//  TABS
-// ══════════════════════════════
-
-function switchView(name, btn) {
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById('view-' + name).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-
-  // show/hide FAB
-  document.querySelector('.fab').style.display = name === 'lexica' ? 'flex' : 'none';
-
-  if (name === 'grammar') {
-    buildTopicFilter();
-    if (!grammarQueue.length) restartGrammar();
+function updateGramStats(){
+  const lv=state.gramLevel||'A1';
+  const total=(GRAMMAR[lv]||[]).length;
+  const done=Object.keys(state.gramDone||{}).filter(k=>k.startsWith(lv+'_')).length;
+  const correct=Object.keys(state.gramCorrect||{}).filter(k=>k.startsWith(lv+'_')).length;
+  document.getElementById('gramTotal').textContent=total;
+  document.getElementById('gramDone').textContent=done;
+  document.getElementById('gramScore').textContent=done>0?Math.round(correct/done*100)+'%':'0%';
+}
+function showGramExercise(){
+  if(!gramQueue.length){
+    document.getElementById('gramExercise').innerHTML='<div class="empty"><div class="empty-icon">📝</div><div>Нет упражнений</div></div>';
+    return;
   }
-  if (name === 'dialogs') renderDialogs();
+  const ex=gramQueue[gramCurIdx];
+  gramAnswered=false;
+  let html=`<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <span class="tag tag-${(state.gramLevel||'A1').toLowerCase()}">${state.gramLevel||'A1'}</span>
+      <span style="font-size:12px;color:var(--muted)">${gramCurIdx+1}/${gramQueue.length}</span>
+    </div>
+    <div class="quiz-question">${ex.q}</div>`;
+  if(ex.type==='mc'){
+    html+=`<div id="gramOpts">`;
+    ex.opts.forEach((o,i)=>{html+=`<div class="quiz-opt" onclick="gramAnswer(${i})" data-i="${i}">${o}</div>`;});
+    html+=`</div>`;
+  } else {
+    html+=`<div class="quiz-fill">
+      <input id="gramInput" placeholder="Введи ответ..." onkeydown="if(event.key==='Enter')gramCheckFill()">
+      <button class="btn btn-accent" onclick="gramCheckFill()">Проверить</button>
+    </div>`;
+  }
+  html+=`<div id="gramFeedback" style="display:none;margin-top:12px;padding:10px;border-radius:8px;font-size:13px"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-ghost" onclick="gramNav(-1)" style="flex:1">◀</button>
+      <button class="btn btn-accent" onclick="gramNav(1)" style="flex:1">Далее ▶</button>
+    </div>
+  </div>`;
+  document.getElementById('gramExercise').innerHTML=html;
+  if(ex.type!=='mc') setTimeout(()=>document.getElementById('gramInput')?.focus(),100);
 }
-
-// ── Toast ──
-let toastTimer;
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+function gramAnswer(i){
+  if(gramAnswered) return;
+  gramAnswered=true;
+  const ex=gramQueue[gramCurIdx];
+  const key=(state.gramLevel||'A1')+'_'+gramCurIdx;
+  const correct=i===ex.ans;
+  document.querySelectorAll('#gramOpts .quiz-opt').forEach((el,j)=>{
+    if(j===ex.ans) el.classList.add('correct');
+    else if(j===i&&!correct) el.classList.add('wrong');
+  });
+  state.gramDone[key]=true;
+  if(correct){state.gramCorrect[key]=true;addXP(10);showToast('+10 XP ✅');}
+  else addXP(2);
+  if(ex.tip){
+    const fb=document.getElementById('gramFeedback');
+    fb.style.display='block';
+    fb.style.background=correct?'#1a3a1a':'#3a1a1a';
+    fb.style.color=correct?'#4caf50':'#e94560';
+    fb.innerHTML=(correct?'✅ ':'❌ ')+ex.tip;
+  }
+  saveState();updateGramStats();
 }
+function gramCheckFill(){
+  if(gramAnswered) return;
+  const inp=document.getElementById('gramInput');
+  if(!inp) return;
+  const val=inp.value.trim().toLowerCase();
+  const ex=gramQueue[gramCurIdx];
+  const correct=val===ex.ans.toLowerCase();
+  gramAnswered=true;
+  inp.classList.add(correct?'correct':'wrong');
+  if(!correct) inp.value=val+' → '+ex.ans;
+  const key=(state.gramLevel||'A1')+'_'+gramCurIdx;
+  state.gramDone[key]=true;
+  if(correct){state.gramCorrect[key]=true;addXP(12);showToast('+12 XP ✅');}
+  else addXP(2);
+  if(ex.tip){
+    const fb=document.getElementById('gramFeedback');
+    fb.style.display='block';
+    fb.style.background=correct?'#1a3a1a':'#3a1a1a';
+    fb.style.color=correct?'#4caf50':'#e94560';
+    fb.innerHTML=(correct?'✅ ':'❌ ')+ex.tip;
+  }
+  saveState();updateGramStats();
+}
+function gramNav(dir){
+  gramCurIdx=(gramCurIdx+dir+gramQueue.length)%gramQueue.length;
+  if(!state.gramIdx) state.gramIdx={};
+  state.gramIdx[state.gramLevel||'A1']=gramCurIdx;
+  saveState();showGramExercise();
+}
+setupTabs('gramTabs',lv=>{state.gramLevel=lv;saveState();buildGramQueue(lv);updateGramStats();showGramExercise();});
 
-// ── Init ──
-loadMemorized();
-loadWords();
+let convTopic=null;
+function renderConv(){
+  const lv=state.convLevel||'A1';
+  document.querySelectorAll('#convTabs .ltab').forEach(t=>t.classList.toggle('active',t.dataset.lv===lv));
+  if(convTopic!==null){renderDialog();return;}
+  renderTopics(lv);
+}
+function renderTopics(lv){
+  document.getElementById('convDialog').style.display='none';
+  document.getElementById('convTopics').style.display='block';
+  const topics=CONVERSATIONS[lv]||[];
+  document.getElementById('convTopics').innerHTML=topics.map((t,i)=>{
+    const done=state.phraseDone||{};
+    const total=t.phrases.length;
+    const learned=t.phrases.filter(p=>done[lv+'_'+i+'_'+p.es]).length;
+    return`<div class="card" onclick="openTopic(${i})" style="cursor:pointer;display:flex;align-items:center;gap:12px">
+      <div style="font-size:32px">${t.icon}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;margin-bottom:4px">${t.title}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">${t.desc}</div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${Math.round(learned/total*100)}%;background:var(--accent)"></div></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px">${learned}/${total} фраз</div>
+      </div>
+    </div>`;
+  }).join('')||'<div class="empty"><div class="empty-icon">💬</div><div>Нет тем</div></div>';
+}
+function openTopic(i){convTopic=i;renderDialog();}
+function renderDialog(){
+  const lv=state.convLevel||'A1';
+  const topic=(CONVERSATIONS[lv]||[])[convTopic];
+  if(!topic){convTopic=null;renderTopics(lv);return;}
+  document.getElementById('convTopics').style.display='none';
+  document.getElementById('convDialog').style.display='block';
+  const done=state.phraseDone||{};
+  document.getElementById('convDialog').innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <button onclick="convTopic=null;renderConv()" style="background:#222;border:none;color:var(--text);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:14px">◀ Назад</button>
+      <div style="font-size:18px">${topic.icon} <b>${topic.title}</b></div>
+    </div>
+    <div class="card">
+      ${topic.phrases.map((p,j)=>{
+        const key=lv+'_'+convTopic+'_'+p.es;
+        const isDone=done[key];
+        return`<div class="phrase-item">
+          <div style="flex:1">
+            <div class="phrase-es">${p.es}</div>
+            <div class="phrase-ru">${p.ru}</div>
+          </div>
+          <div class="phrase-check ${isDone?'done':''}" onclick="togglePhrase('${key}')">${isDone?'✅':'⬜'}</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+function togglePhrase(key){
+  if(!state.phraseDone) state.phraseDone={};
+  if(state.phraseDone[key]) delete state.phraseDone[key];
+  else{state.phraseDone[key]=true;addXP(5);showToast('+5 XP ✅');}
+  saveState();renderDialog();
+}
+setupTabs('convTabs',lv=>{state.convLevel=lv;convTopic=null;saveState();renderConv();});
+
+if(window.Telegram&&window.Telegram.WebApp){
+  window.Telegram.WebApp.ready();
+  window.Telegram.WebApp.expand();
+}
+initState();updateXPBar();renderLex();
 </script>
 </body>
 </html>
